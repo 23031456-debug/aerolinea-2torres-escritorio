@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.LoginController"
+      prefWidth="1200" prefHeight="760"
+      style="-fx-background-color: #F4F7F6; -fx-padding: 24;">
+
+    <!-- PANEL IZQUIERDO OSCURO (HERO) -->
+    <VBox styleClass="login-hero-panel" HBox.hgrow="ALWAYS" prefWidth="520" maxWidth="560" spacing="20">
+        <VBox spacing="4">
+            <Label text="Aerolíneas 2Torres" style="-fx-text-fill: #FFFFFF; -fx-font-size: 26px; -fx-font-weight: bold;"/>
+            <Label text="CENTRO DE OPERACIONES" style="-fx-text-fill: #9AB8AA; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label fx:id="lblBadgePortal" text="PORTAL DEL PERSONAL" styleClass="pill-badge-dark"/>
+
+        <Label fx:id="lblHeroTitulo"
+               text="Todo listo para&#10;tu próxima jornada."
+               wrapText="true"
+               style="-fx-text-fill: #FFFFFF; -fx-font-size: 36px; -fx-font-weight: bold;"/>
+
+        <Label fx:id="lblHeroSubtitulo"
+               text="Consulta tus vuelos, revisa tus horarios y mantente en sintonía con tu equipo."
+               wrapText="true"
+               style="-fx-text-fill: #C2D6CC; -fx-font-size: 15px;"/>
+
+        <Region VBox.vgrow="ALWAYS"/>
+
+        <Label text="Aerolíneas 2Torres · Gestión de vuelos" style="-fx-text-fill: #8AA89A; -fx-font-size: 12px;"/>
+    </VBox>
+
+    <!-- PANEL DERECHO (FORMULARIO DE ACCESO) -->
+    <VBox alignment="CENTER" HBox.hgrow="ALWAYS">
+        <VBox maxWidth="420" spacing="18">
+            <Label text="ACCESO A AEROLÍNEAS 2TORRES" style="-fx-text-fill: #5C7368; -fx-font-size: 11px; -fx-font-weight: bold;"/>
+
+            <!-- SELECTOR DE ROL -->
+            <HBox styleClass="segmented-bar" spacing="4">
+                <Button fx:id="btnTabPersonal" text="Personal" onAction="#seleccionarPersonal"
+                        styleClass="segment-btn, segment-btn-active" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button fx:id="btnTabAdmin" text="Administración" onAction="#seleccionarAdmin"
+                        styleClass="segment-btn" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button fx:id="btnTabCliente" text="Cliente" onAction="#seleccionarCliente"
+                        styleClass="segment-btn" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            </HBox>
+
+            <VBox spacing="4">
+                <Label fx:id="lblFormTitulo" text="Bienvenido de nuevo" styleClass="page-title"/>
+                <Label fx:id="lblFormSubtitulo" text="Ingresa con tu cuenta de personal de Aerolíneas 2Torres." styleClass="muted-text"/>
+            </VBox>
+
+            <!-- CAMPO CORREO -->
+            <VBox spacing="6">
+                <Label fx:id="lblCorreo" text="Correo corporativo" style="-fx-font-weight: bold; -fx-font-size: 12px;"/>
+                <TextField fx:id="txtCorreo" promptText="nombre@2torres.com" styleClass="input-field"/>
+            </VBox>
+
+            <!-- CAMPO CONTRASEÑA + MOSTRAR -->
+            <VBox spacing="6">
+                <Label text="Contraseña" style="-fx-font-weight: bold; -fx-font-size: 12px;"/>
+                <StackPane alignment="CENTER_RIGHT">
+                    <PasswordField fx:id="txtPassword" promptText="Ingresa tu contraseña" styleClass="input-field"/>
+                    <TextField fx:id="txtPasswordVisible" promptText="Ingresa tu contraseña" styleClass="input-field" visible="false" managed="false"/>
+                    <Button fx:id="btnMostrarPass" text="Mostrar" onAction="#toggleMostrarPassword" styleClass="link-btn">
+                        <StackPane.margin>
+                            <Insets right="12"/>
+                        </StackPane.margin>
+                    </Button>
+                </StackPane>
+            </VBox>
+
+            <!-- BANNER EXCLUSIVO DE ADMIN -->
+            <Label fx:id="lblAvisoAdmin"
+                   text="Acceso exclusivo para usuarios autorizados.&#10;Tus permisos determinan las acciones disponibles."
+                   wrapText="true"
+                   styleClass="info-banner-green"
+                   visible="false" managed="false"/>
+
+            <HBox alignment="CENTER_LEFT">
+                <CheckBox fx:id="chkRecordarme" text="Recordarme" styleClass="muted-text"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="¿Olvidaste tu contraseña?" onAction="#recuperarPassword" styleClass="link-btn"/>
+            </HBox>
+
+            <Label fx:id="lblError" text="" style="-fx-text-fill: #B4383F; -fx-font-size: 12px; -fx-font-weight: bold;" visible="false" managed="false"/>
+
+            <Button fx:id="btnIniciarSesion" text="Iniciar sesión" onAction="#handleLogin"
+                    styleClass="btn-primary" maxWidth="Infinity"/>
+
+            <HBox alignment="CENTER" spacing="4">
+                <Label fx:id="lblPieAyuda" text="¿Aún no tienes cuenta?" styleClass="muted-text"/>
+                <Button fx:id="btnAccionPie" text="Solicita acceso o regístrate" onAction="#abrirRegistro" styleClass="link-btn"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</HBox>

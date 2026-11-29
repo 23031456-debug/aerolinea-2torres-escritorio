@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.EquipajeController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <VBox spacing="4">
+                <Label text="Equipaje y Check-in en mostrador" styleClass="page-title"/>
+                <Label text="Validación de franquicia (23 kg), cargos por sobrepeso, pase de abordar y rastreo en bodega" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="cmbFiltroVuelo" prefWidth="230" styleClass="input-field"/>
+        </HBox>
+
+        <!-- TARJETAS KPI OPERATIVAS -->
+        <HBox spacing="16">
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Check-in completados" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiCheckIn" text="2 / 4" styleClass="kpi-value"/>
+                <Label text="Pasajeros con pase emitido" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Piezas documentadas" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiPiezas" text="3 piezas" styleClass="kpi-value"/>
+                <Label text="Etiquetas activas en banda" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Peso total en bodega" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiPesoTotal" text="58.5 kg" styleClass="kpi-value"/>
+                <Label text="Balance de carga registrado" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Cargos por exceso" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiCargos" text=".$850 MXN" styleClass="kpi-value"/>
+                <Label text="Sobrepeso y maletas extra" styleClass="kpi-sub"/>
+            </VBox>
+        </HBox>
+
+        <!-- CUERPO PRINCIPAL: MOSTRADOR IZQUIERDO + RASTREO DERECHO -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: FORMULARIO CHECK-IN Y BÁSCULA -->
+            <VBox styleClass="card" prefWidth="410" minWidth="390" spacing="14">
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblMostradorTitulo" text="Mostrador · A7K9Q2" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblBadgeCheckIn" text="Check-in listo" styleClass="badge-green"/>
+                </HBox>
+
+                <VBox spacing="3">
+                    <Label fx:id="lblPasajeroInfo" text="Valeria Morales · Vuelo AE 204 (MEX → CUN)" style="-fx-font-weight: bold; -fx-font-size: 13px;"/>
+                    <Label fx:id="lblAsientoPuerta" text="Asiento 5A · Puerta 12 · Franquicia: 1 pieza de 23 kg" styleClass="muted-text"/>
+                </VBox>
+
+                <Separator/>
+
+                <HBox spacing="12">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Piezas a documentar" styleClass="muted-text"/>
+                        <Spinner fx:id="spnPiezas" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Peso en báscula (kg)" styleClass="muted-text"/>
+                        <TextField fx:id="txtPesoKg" promptText="Ej. 18.5" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <!-- TARJETA DE VALIDACIÓN AUTOMÁTICA DE PESO Y TARIFA -->
+                <VBox fx:id="boxValidacionPeso" styleClass="info-banner-green" spacing="4">
+                    <Label fx:id="lblEstadoPeso" text="✓ Dentro de franquicia incluida (hasta 23.0 kg)" style="-fx-font-weight: bold;"/>
+                    <Label fx:id="lblDesgloseCargo" text="Cargo adicional: $0 MXN" style="-fx-font-size: 12px;"/>
+                </VBox>
+
+                <Button fx:id="btnCompletarCheckIn" text="Completar Check-in y emitir pase de abordar"
+                        onAction="#completarCheckIn" styleClass="btn-primary" maxWidth="Infinity"/>
+
+                <Button fx:id="btnVerPaseAbordar" text="Ver Pase de Abordar y etiqueta BAG"
+                        onAction="#mostrarPaseAbordar" styleClass="btn-secondary" maxWidth="Infinity"/>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: MANIFIESTO Y RASTREO DE EQUIPAJE -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Manifiesto de pasajeros y rastreo de equipaje" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <TextField fx:id="txtBuscarEquipaje" promptText="Buscar localizador, pasajero o BAG..." prefWidth="230" styleClass="input-field"/>
+                </HBox>
+
+                <TableView fx:id="tablaEquipaje" prefHeight="330">
+                    <columns>
+                        <TableColumn fx:id="colLoc" text="Localizador" prefWidth="95"/>
+                        <TableColumn fx:id="colPax" text="Pasajero" prefWidth="145"/>
+                        <TableColumn fx:id="colCheckIn" text="Check-in" prefWidth="110"/>
+                        <TableColumn fx:id="colEquipaje" text="Equipaje / Peso" prefWidth="140"/>
+                        <TableColumn fx:id="colEtiqueta" text="Etiqueta" prefWidth="105"/>
+                        <TableColumn fx:id="colRastreo" text="Ubicación en banda" prefWidth="165"/>
+                    </columns>
+                </TableView>
+
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Actualizar punto de control en bodega:" styleClass="muted-text"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Avanzar rastreo de maleta →" onAction="#avanzarEstadoRastreo" styleClass="btn-secondary"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

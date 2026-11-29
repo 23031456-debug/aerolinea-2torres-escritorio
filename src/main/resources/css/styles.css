@@ -1,0 +1,446 @@
+/* ===== PALETA GLOBAL AEROLÍNEAS 2TORRES ===== */
+.root {
+    -fx-font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-background-color: #F4F7F6;
+    -fx-text-fill: #143D2B;
+}
+
+/* ===== BARRA SUPERIOR OSCURA (MEJORADA) ===== */
+.top-navbar {
+    -fx-background-color: #143D2B;
+    -fx-padding: 14 28 14 28;
+    -fx-alignment: center-left;
+    -fx-spacing: 18;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.14), 8, 0, 0, 2);
+}
+
+.brand-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.brand-subtitle {
+    -fx-text-fill: #A3C4B5;
+    -fx-font-size: 11px;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #D5E5DD;
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+    -fx-padding: 8 14 8 14;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.nav-button:hover {
+    -fx-background-color: #1E523B;
+    -fx-text-fill: #FFFFFF;
+}
+
+.nav-button-active {
+    -fx-background-color: #CBE4D6;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+}
+
+.user-pill {
+    -fx-background-color: #1E523B;
+    -fx-text-fill: #E6F2EC;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-padding: 6 14 6 14;
+    -fx-background-radius: 20;
+}
+
+.logout-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #4D7C67;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12px;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.logout-button:hover {
+    -fx-background-color: #B4383F;
+    -fx-border-color: #B4383F;
+}
+
+/* ===== TARJETAS Y CONTENEDORES (ESTILO FIGMA) ===== */
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6E2DC;
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 20;
+}
+
+.page-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #143D2B;
+}
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #143D2B;
+}
+
+.muted-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #5C7368;
+}
+
+/* ===== INPUTS Y CAMPOS ===== */
+.input-field {
+    -fx-background-color: #F8FBFA;
+    -fx-border-color: #CBD9D2;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 10 12 10 12;
+    -fx-font-size: 13px;
+    -fx-text-fill: #143D2B;
+}
+
+.input-field:focused {
+    -fx-border-color: #1E563B;
+    -fx-background-color: #FFFFFF;
+}
+
+/* ===== BOTONES PRINCIPALES Y SECUNDARIOS ===== */
+.btn-primary {
+    -fx-background-color: #CBE4D6;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 11 18 11 18;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #B4D7C4;
+}
+
+.btn-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD9D2;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: 600;
+    -fx-font-size: 13px;
+    -fx-padding: 10 16 10 16;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #EFF5F2;
+}
+
+.btn-danger {
+    -fx-background-color: #B4383F;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 11 18 11 18;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+/* ===== PANEL IZQUIERDO OSCURO DEL LOGIN ===== */
+.login-hero-panel {
+    -fx-background-color: #163A2B;
+    -fx-background-radius: 16;
+    -fx-padding: 36;
+}
+
+.pill-badge-dark {
+    -fx-background-color: #254E3C;
+    -fx-text-fill: #CBE4D6;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 14 6 14;
+    -fx-background-radius: 20;
+}
+
+.info-banner-green {
+    -fx-background-color: #E7F3EC;
+    -fx-text-fill: #1E563B;
+    -fx-padding: 12 14 12 14;
+    -fx-background-radius: 8;
+    -fx-font-size: 12px;
+}
+
+.info-banner-amber {
+    -fx-background-color: #FDF3DC;
+    -fx-text-fill: #8A5A00;
+    -fx-padding: 12 14 12 14;
+    -fx-background-radius: 8;
+    -fx-font-size: 12px;
+}
+
+/* ===== SELECTOR DE ROL EN LOGIN ===== */
+.segmented-bar {
+    -fx-background-color: #E6EFEA;
+    -fx-background-radius: 10;
+    -fx-padding: 4;
+}
+
+.segment-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #5C7368;
+    -fx-font-weight: 600;
+    -fx-font-size: 13px;
+    -fx-padding: 8 18 8 18;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.segment-btn-active {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.06), 4, 0, 0, 1);
+}
+
+.link-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1E563B;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+}
+
+.link-btn:hover {
+    -fx-underline: true;
+}
+
+/* ===== KPI CARDS Y BADGES DE ESTADO ===== */
+.kpi-value {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #143D2B;
+}
+
+.kpi-value-amber {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #9A6700;
+}
+
+.kpi-value-red {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #B4383F;
+}
+
+.badge-green {
+    -fx-background-color: #E3F3EA;
+    -fx-text-fill: #1E563B;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.badge-blue {
+    -fx-background-color: #E3EEF9;
+    -fx-text-fill: #1A528A;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.badge-amber {
+    -fx-background-color: #FDF2D6;
+    -fx-text-fill: #8A5A00;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.badge-red {
+    -fx-background-color: #FCE6E7;
+    -fx-text-fill: #B4383F;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.alert-card-amber {
+    -fx-background-color: #FDF3DC;
+    -fx-border-color: #F2D794;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 14;
+}
+
+.alert-card-red {
+    -fx-background-color: #FCE8E9;
+    -fx-border-color: #F0B6B9;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 14;
+}
+
+/* ===== TABLAS LIMPIAS (ESTILO FIGMA) ===== */
+.table-view {
+    -fx-background-color: transparent;
+    -fx-border-color: #E2ECE7;
+    -fx-border-radius: 8;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #E7F2EC;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 36px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.table-row-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #EEF4F1 transparent;
+    -fx-cell-size: 46px;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #E8F4EE;
+}
+
+/* ===== TARJETAS DE GESTIÓN DE VUELOS ===== */
+.flight-card {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D6E2DC;
+    -fx-border-width: 1;
+    -fx-border-radius: 14;
+    -fx-background-radius: 14;
+    -fx-padding: 18;
+    -fx-pref-width: 310;
+}
+
+.flight-card:hover {
+    -fx-border-color: #9BBFB0;
+    -fx-effect: dropshadow(three-pass-box, rgba(20, 61, 43, 0.08), 10, 0, 0, 3);
+}
+
+.flight-route-big {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #143D2B;
+}
+
+.flight-time-big {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #143D2B;
+}
+
+.badge-purple {
+    -fx-background-color: #EDE6FA;
+    -fx-text-fill: #5B2C91;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 12;
+}
+
+.btn-mini-green {
+    -fx-background-color: #DCEEE4;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 5 12 5 12;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.btn-mini-outline {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD9D2;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: 600;
+    -fx-font-size: 11px;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.btn-card-danger-outline {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E7B8BC;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #B4383F;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.btn-card-danger-outline:hover {
+    -fx-background-color: #FCE8E9;
+}
+
+/* ===== MAPA DE ASIENTOS A320 ===== */
+.seat-free {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #9BBFB0;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #143D2B;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-pref-width: 72;
+    -fx-pref-height: 36;
+    -fx-cursor: hand;
+}
+
+.seat-free:hover {
+    -fx-background-color: #E7F3EC;
+}
+
+.seat-occupied {
+    -fx-background-color: #ECEFEF;
+    -fx-border-color: #D5DCDC;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #8E9E98;
+    -fx-font-size: 11px;
+    -fx-pref-width: 72;
+    -fx-pref-height: 36;
+}
+
+.seat-selected {
+    -fx-background-color: #143D2B;
+    -fx-border-color: #143D2B;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-pref-width: 72;
+    -fx-pref-height: 36;
+    -fx-cursor: hand;
+}

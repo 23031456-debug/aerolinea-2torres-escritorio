@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.MainLayoutController"
+            prefWidth="1280" prefHeight="800"
+            style="-fx-background-color: #F4F7F6;">
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR OSCURA MEJORADA -->
+    <top>
+        <HBox styleClass="top-navbar" alignment="CENTER_LEFT" spacing="20">
+            <!-- LOGO Y NOMBRE DE LA AEROLÍNEA -->
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="✈" style="-fx-text-fill: #CBE4D6; -fx-font-size: 22px;"/>
+                <VBox spacing="1">
+                    <Label text="Aerolíneas 2Torres" styleClass="brand-title"/>
+                    <Label text="Centro de operaciones · Base MEX" styleClass="brand-subtitle"/>
+                </VBox>
+            </HBox>
+
+            <!-- MENÚ DINÁMICO SEGÚN ROL -->
+            <HBox fx:id="menuContainer" alignment="CENTER_LEFT" spacing="6" HBox.hgrow="ALWAYS"/>
+
+            <!-- USUARIO ACTIVO Y SALIR -->
+            <HBox alignment="CENTER_RIGHT" spacing="12">
+                <Label fx:id="lblUsuarioActivo" text="Administrador · ADMIN" styleClass="user-pill"/>
+                <Button text="↪ Cerrar sesión" onAction="#handleCerrarSesion" styleClass="logout-button"/>
+            </HBox>
+        </HBox>
+    </top>
+
+    <!-- ÁREA DINÁMICA PARA CADA MÓDULO -->
+    <center>
+        <StackPane fx:id="contentArea"/>
+    </center>
+
+</BorderPane>

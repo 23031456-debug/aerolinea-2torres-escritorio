@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.VuelosController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO SUPERIOR -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Gestión de vuelos" styleClass="page-title"/>
+                <Label text="Programación de horarios, asignación de aeronaves y tripulación" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnCrearHorario" text="+ Crear horario de vuelo" onAction="#abrirDialogoCrearVuelo" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- CUERPO PRINCIPAL: PANEL RESUMEN IZQUIERDO + GRID DE TARJETAS DERECHO -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: FILTRO FECHA Y CONTEO EN TIEMPO REAL -->
+            <VBox styleClass="card" prefWidth="265" minWidth="265" spacing="16">
+                <DatePicker fx:id="datePickerVuelos" maxWidth="Infinity" styleClass="input-field"/>
+
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="● En tiempo real" style="-fx-text-fill: #1E563B; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="Base MEX" styleClass="muted-text"/>
+                </HBox>
+
+                <!-- RESUMEN DE 5 ESTADOS (IGUAL AL FIGMA) -->
+                <HBox style="-fx-border-color: #D6E2DC; -fx-border-radius: 10; -fx-padding: 12 8 12 8;" alignment="CENTER" spacing="6">
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" spacing="2">
+                        <Label fx:id="lblCountProgramados" text="1" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1E563B;"/>
+                        <Label text="Prog." style="-fx-font-size: 10px; -fx-text-fill: #1E563B;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" spacing="2">
+                        <Label fx:id="lblCountRetrasados" text="1" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #9A6700;"/>
+                        <Label text="Retras." style="-fx-font-size: 10px; -fx-text-fill: #9A6700;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" spacing="2">
+                        <Label fx:id="lblCountCancelados" text="1" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #B4383F;"/>
+                        <Label text="Cancel." style="-fx-font-size: 10px; -fx-text-fill: #B4383F;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" spacing="2">
+                        <Label fx:id="lblCountSalidos" text="1" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #1A528A;"/>
+                        <Label text="Salidos" style="-fx-font-size: 10px; -fx-text-fill: #1A528A;"/>
+                    </VBox>
+                    <VBox alignment="CENTER" HBox.hgrow="ALWAYS" spacing="2">
+                        <Label fx:id="lblCountLlegados" text="1" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #5B2C91;"/>
+                        <Label text="Llegad." style="-fx-font-size: 10px; -fx-text-fill: #5B2C91;"/>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: BARRA DE FILTRO Y TARJETAS DE VUELOS -->
+            <VBox HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <VBox spacing="2">
+                        <Label fx:id="lblTotalVuelos" text="Vuelos de hoy · 5" styleClass="section-title"/>
+                        <Label text="Salida → llegada · Horas locales de cada aeropuerto" styleClass="muted-text"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <ComboBox fx:id="cmbFiltroEstado" prefWidth="180" styleClass="input-field"/>
+                </HBox>
+
+                <!-- CONTENEDOR DE TARJETAS -->
+                <FlowPane fx:id="contenedorTarjetas" hgap="16" vgap="16"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

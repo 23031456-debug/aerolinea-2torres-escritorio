@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.NominaController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <VBox spacing="4">
+                <Label text="Nómina y dispersión salarial" styleClass="page-title"/>
+                <Label text="Cálculo quincenal, horas de vuelo adicionales, retenciones ISR/IMSS y recibos CFDI en PDF" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="cmbPeriodo" prefWidth="230" styleClass="input-field"/>
+            <Button text="Dispersar nómina pendiente" onAction="#dispersarTodaLaNomina" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- KPIS FINANCIEROS -->
+        <HBox spacing="16">
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Total neto a dispersar" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiNeto" text="MXN 0" styleClass="kpi-value"/>
+                <Label text="Importe líquido quincenal" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Percepciones brutas" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiPercepciones" text="MXN 0" styleClass="kpi-value"/>
+                <Label text="Base + horas extra + bonos" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Retenciones (ISR + IMSS)" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiDeducciones" text="MXN 0" styleClass="kpi-value"/>
+                <Label text="Obligaciones fiscales" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Recibos timbrados" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiTimbrados" text="0 / 6" styleClass="kpi-value"/>
+                <Label text="Comprobantes emitidos" styleClass="kpi-sub"/>
+            </VBox>
+        </HBox>
+
+        <!-- CUERPO PRINCIPAL: TABLA IZQUIERDA + DESGLOSE Y PDF DERECHO -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: TABLA DE NÓMINA -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Pre-nómina del periodo" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <TextField fx:id="txtBuscarNomina" promptText="Buscar colaborador o recibo..." prefWidth="230" styleClass="input-field"/>
+                </HBox>
+
+                <TableView fx:id="tablaNomina" prefHeight="370">
+                    <columns>
+                        <TableColumn fx:id="colRecibo" text="Folio" prefWidth="95"/>
+                        <TableColumn fx:id="colEmpleado" text="Colaborador" prefWidth="165"/>
+                        <TableColumn fx:id="colBase" text="Sueldo Base" prefWidth="115"/>
+                        <TableColumn fx:id="colPercepciones" text="Percepciones" prefWidth="115"/>
+                        <TableColumn fx:id="colDeducciones" text="Deducciones" prefWidth="110"/>
+                        <TableColumn fx:id="colNeto" text="Neto a Pagar" prefWidth="120"/>
+                        <TableColumn fx:id="colEstado" text="Estado" prefWidth="125"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: SIMULADOR DE PERCEPCIONES Y RECIBO PDF -->
+            <VBox styleClass="card" prefWidth="420" minWidth="400" spacing="12">
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblDetalleFolio" text="Recibo · NOM-2026-01" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblBadgeNomina" text="Pendiente" styleClass="badge-amber"/>
+                </HBox>
+
+                <VBox spacing="2">
+                    <Label fx:id="lblDetalleEmpleado" text="Cap. Alejandro Ríos" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                    <Label fx:id="lblDetallePuesto" text="Comandante A320 · EMP-101" styleClass="muted-text"/>
+                </VBox>
+
+                <Separator/>
+
+                <HBox spacing="12">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Horas extra vuelo/turno" styleClass="muted-text"/>
+                        <Spinner fx:id="spnHorasExtra" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Bono operativo (MXN)" styleClass="muted-text"/>
+                        <TextField fx:id="txtBono" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <!-- DESGLOSE NUMÉRICO -->
+                <VBox style="-fx-background-color: #F8FBFA; -fx-border-color: #D6E2DC; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 12;" spacing="6">
+                    <HBox>
+                        <Label text="Sueldo base quincenal:" styleClass="muted-text"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblDesgloseBase" text="MXN 0" style="-fx-font-weight: bold;"/>
+                    </HBox>
+                    <HBox>
+                        <Label text="Horas extra acumuladas:" styleClass="muted-text"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblDesgloseHoras" text="MXN 0" style="-fx-font-weight: bold;"/>
+                    </HBox>
+                    <HBox>
+                        <Label text="Bono productividad / puntualidad:" styleClass="muted-text"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblDesgloseBono" text="MXN 0" style="-fx-font-weight: bold;"/>
+                    </HBox>
+                    <Separator/>
+                    <HBox>
+                        <Label text="Retención ISR (14%):" styleClass="muted-text"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblDesgloseIsr" text="-MXN 0" style="-fx-text-fill: #B42318;"/>
+                    </HBox>
+                    <HBox>
+                        <Label text="Cuota IMSS (3.5%):" styleClass="muted-text"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblDesgloseImss" text="-MXN 0" style="-fx-text-fill: #B42318;"/>
+                    </HBox>
+                </VBox>
+
+                <VBox styleClass="info-banner-green" spacing="2">
+                    <Label text="Neto líquido a depositar:" style="-fx-font-size: 11px;"/>
+                    <Label fx:id="lblNetoFinal" text="MXN 0" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #143D2B;"/>
+                </VBox>
+
+                <Button text="Guardar ajuste y timbrar pago" onAction="#timbrarPagoIndividual"
+                        styleClass="btn-primary" maxWidth="Infinity"/>
+
+                <Button text="Exportar recibo oficial en PDF" onAction="#generarReciboPdf"
+                        styleClass="btn-secondary" maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

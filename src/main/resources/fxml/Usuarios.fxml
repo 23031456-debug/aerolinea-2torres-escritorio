@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.UsuariosController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Control de usuarios y seguridad" styleClass="page-title"/>
+                <Label text="Administración de cuentas, roles de acceso (ADMIN, EMPLEADO, CLIENTE) y bloqueo preventivo" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="+ Crear cuenta de usuario" onAction="#abrirDialogoNuevoUsuario" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- KPIS DE SEGURIDAD -->
+        <HBox spacing="16">
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Total de cuentas" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiTotal" text="6 cuentas" styleClass="kpi-value"/>
+                <Label text="Registradas en plataforma" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Cuentas activas" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiActivas" text="5 activas" styleClass="kpi-value"/>
+                <Label text="Con acceso habilitado" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Administradores" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiAdmins" text="2 ADMIN" styleClass="kpi-value"/>
+                <Label text="Permisos completos" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Cuentas bloqueadas" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiBloqueadas" text="1 bloqueada" styleClass="kpi-value"/>
+                <Label text="Acceso restringido" styleClass="kpi-sub"/>
+            </VBox>
+        </HBox>
+
+        <!-- CUERPO PRINCIPAL: TABLA IZQUIERDA + PANEL DE SEGURIDAD DERECHO -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: LISTA DE USUARIOS -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Credenciales del sistema" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblConteoUsuarios" text="6 usuarios" styleClass="badge-green"/>
+                </HBox>
+
+                <HBox spacing="10">
+                    <TextField fx:id="txtBuscarUsuario" promptText="Buscar por nombre, correo o ID (USR-01)..."
+                               HBox.hgrow="ALWAYS" styleClass="input-field"/>
+                    <ComboBox fx:id="cmbFiltroRol" prefWidth="185" styleClass="input-field"/>
+                </HBox>
+
+                <TableView fx:id="tablaUsuarios" prefHeight="360">
+                    <columns>
+                        <TableColumn fx:id="colId" text="ID" prefWidth="85"/>
+                        <TableColumn fx:id="colNombre" text="Usuario" prefWidth="165"/>
+                        <TableColumn fx:id="colCorreo" text="Correo de acceso" prefWidth="190"/>
+                        <TableColumn fx:id="colRol" text="Rol / Perfil" prefWidth="175"/>
+                        <TableColumn fx:id="colEstado" text="Estado" prefWidth="100"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: PERMISOS Y ACCIONES DE SEGURIDAD -->
+            <VBox styleClass="card" prefWidth="420" minWidth="400" spacing="12">
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblDetalleId" text="Cuenta · USR-01" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblBadgeEstado" text="Activo" styleClass="badge-green"/>
+                </HBox>
+
+                <VBox spacing="4">
+                    <Label text="Nombre del titular" styleClass="muted-text"/>
+                    <TextField fx:id="txtNombre" styleClass="input-field"/>
+                </VBox>
+
+                <VBox spacing="4">
+                    <Label text="Correo electrónico (Login)" styleClass="muted-text"/>
+                    <TextField fx:id="txtCorreo" styleClass="input-field"/>
+                </VBox>
+
+                <HBox spacing="10">
+                    <VBox spacing="4" prefWidth="145">
+                        <Label text="Rol del sistema" styleClass="muted-text"/>
+                        <ComboBox fx:id="cmbRol" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Área / Nivel de perfil" styleClass="muted-text"/>
+                        <TextField fx:id="txtPerfil" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <CheckBox fx:id="chkForzarCambio" text="Exigir cambio de contraseña en el próximo inicio de sesión"/>
+
+                <VBox styleClass="info-banner-green" spacing="3">
+                    <Label fx:id="lblUltimoAcceso" text="Último acceso: Hoy · 00:10 hrs (Base MEX)" style="-fx-font-weight: bold; -fx-font-size: 12px;"/>
+                    <Label fx:id="lblResumenPermisos" text="Acceso total a operación, finanzas, personal y configuración." style="-fx-font-size: 11px;" wrapText="true"/>
+                </VBox>
+
+                <Separator/>
+
+                <Button text="Guardar cambios de cuenta y rol" onAction="#guardarCambiosUsuario"
+                        styleClass="btn-primary" maxWidth="Infinity"/>
+
+                <Button text="Restablecer contraseña temporal" onAction="#restablecerPassword"
+                        styleClass="btn-secondary" maxWidth="Infinity"/>
+
+                <Button fx:id="btnBloquearCuenta" text="Bloquear acceso de esta cuenta" onAction="#toggleBloqueoCuenta"
+                        styleClass="btn-card-danger-outline" maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

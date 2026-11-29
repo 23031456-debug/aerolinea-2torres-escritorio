@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.DashboardController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="22">
+        <!-- ENCABEZADO DEL DASHBOARD -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Resumen de operaciones" styleClass="page-title"/>
+                <Label text="Base MEX · Operación en tiempo real" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <HBox spacing="10" alignment="CENTER_RIGHT">
+                <Label text="1 retraso · 1 cancelación" styleClass="badge-amber"/>
+                <Button text="Exportar reporte" onAction="#exportarReporte" styleClass="btn-primary"/>
+            </HBox>
+        </HBox>
+
+        <!-- FILA DE 5 TARJETAS KPI -->
+        <HBox spacing="14">
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="Operaciones de hoy" styleClass="muted-text"/>
+                <Label fx:id="lblKpiOperaciones" text="5" styleClass="kpi-value"/>
+                <Label text="4 salidas · 1 llegada" styleClass="muted-text"/>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="En vuelo" styleClass="muted-text"/>
+                <Label fx:id="lblKpiEnVuelo" text="1" styleClass="kpi-value"/>
+                <Label text="AE 410 · Llegada estimada 10:47" styleClass="muted-text"/>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="Próximas salidas" styleClass="muted-text"/>
+                <Label fx:id="lblKpiSalidas" text="2" styleClass="kpi-value"/>
+                <Label text="1 programada · 1 retrasada" styleClass="muted-text"/>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="Llegadas completadas" styleClass="muted-text"/>
+                <Label fx:id="lblKpiLlegadas" text="1" styleClass="kpi-value"/>
+                <Label text="AE 101 · Llegada real 08:36" styleClass="muted-text"/>
+            </VBox>
+
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+                <Label text="Pasajeros previstos" styleClass="muted-text"/>
+                <Label fx:id="lblKpiPasajeros" text="512" styleClass="kpi-value"/>
+                <Label text="4 vuelos no cancelados" styleClass="muted-text"/>
+            </VBox>
+        </HBox>
+
+        <!-- SECCIÓN INFERIOR: TABLA DE LLEGADAS/SALIDAS + PRIORIDADES OPERATIVAS -->
+        <HBox spacing="18">
+            <!-- COLUMNA IZQUIERDA: TABLA -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <VBox spacing="2">
+                        <Label text="Llegadas y salidas" styleClass="section-title"/>
+                        <Label text="Operación desde y hacia la base MEX" styleClass="muted-text"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Todos · 5" onAction="#filtrarTodos" styleClass="btn-primary"/>
+                    <Button text="Salidas · 4" onAction="#filtrarSalidas" styleClass="btn-secondary"/>
+                    <Button text="Llegadas · 1" onAction="#filtrarLlegadas" styleClass="btn-secondary"/>
+                </HBox>
+
+                <TableView fx:id="tablaOperaciones" prefHeight="300">
+                    <columns>
+                        <TableColumn fx:id="colVuelo" text="Vuelo" prefWidth="95"/>
+                        <TableColumn fx:id="colTrayecto" text="Trayecto" prefWidth="150"/>
+                        <TableColumn fx:id="colTipo" text="Tipo" prefWidth="90"/>
+                        <TableColumn fx:id="colPrevisto" text="Previsto" prefWidth="120"/>
+                        <TableColumn fx:id="colActual" text="Actual / estimado" prefWidth="135"/>
+                        <TableColumn fx:id="colPasajeros" text="Pasajeros" prefWidth="90"/>
+                        <TableColumn fx:id="colEstado" text="Estado" prefWidth="120"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: ALERTAS Y PRÓXIMA SALIDA -->
+            <VBox prefWidth="340" spacing="16">
+                <VBox styleClass="card" spacing="12">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Prioridades operativas" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="3 alertas" styleClass="muted-text"/>
+                    </HBox>
+
+                    <VBox styleClass="alert-card-amber" spacing="4">
+                        <Label text="AE 318 · Retraso de 45 min" style="-fx-font-weight: bold; -fx-text-fill: #8A5A00;"/>
+                        <Label text="Nueva salida 10:00. Revisión técnica y tripulación pendiente." wrapText="true" styleClass="muted-text"/>
+                    </VBox>
+
+                    <VBox styleClass="alert-card-amber" spacing="4">
+                        <Label text="AE 204 · Aeronave pendiente" style="-fx-font-weight: bold; -fx-text-fill: #8A5A00;"/>
+                        <Label text="Salida 10:30. Asigna una aeronave para habilitar la carga de equipaje." wrapText="true" styleClass="muted-text"/>
+                    </VBox>
+
+                    <VBox styleClass="alert-card-red" spacing="4">
+                        <Label text="AE 126 · Vuelo cancelado" style="-fx-font-weight: bold; -fx-text-fill: #B4383F;"/>
+                        <Label text="Meteorología en Guadalajara. Aeronave y tripulación liberadas." wrapText="true" styleClass="muted-text"/>
+                    </VBox>
+                </VBox>
+
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Próxima salida prevista" styleClass="muted-text"/>
+                    <Label text="10:00 · AE 318" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #143D2B;"/>
+                    <Label text="MEX → MTY · Salida reprogramada" styleClass="muted-text"/>
+                    <Label text="Después: AE 204 · 10:30 · MEX → CUN" style="-fx-text-fill: #1E563B; -fx-font-weight: bold; -fx-font-size: 12px;"/>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

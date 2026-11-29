@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.ReservacionesController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Reservaciones y emisión de tickets" styleClass="page-title"/>
+                <Label text="Consulta de localizadores, asignación de asientos A320, cobro simulado y reembolsos" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="+ Crear nueva reservación" onAction="#abrirAsistenteNuevaReserva" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- DISEÑO MAESTRO - DETALLE EN DOS COLUMNAS -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: CONSULTA DE RESERVAS -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Consulta de reservas" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblConteoReservas" text="4 reservaciones registradas" styleClass="badge-green"/>
+                </HBox>
+
+                <VBox spacing="4">
+                    <Label text="Buscar por localizador, cliente o vuelo" styleClass="muted-text"/>
+                    <TextField fx:id="txtBuscarReserva" promptText="Ej. A7K9Q2, Valeria Morales o AE 204" styleClass="input-field"/>
+                </VBox>
+
+                <TableView fx:id="tablaReservas" prefHeight="360">
+                    <columns>
+                        <TableColumn fx:id="colLocalizador" text="Localizador" prefWidth="105"/>
+                        <TableColumn fx:id="colCliente" text="Pasajero" prefWidth="160"/>
+                        <TableColumn fx:id="colVuelo" text="Vuelo / Asiento" prefWidth="210"/>
+                        <TableColumn fx:id="colTotal" text="Importe" prefWidth="110"/>
+                        <TableColumn fx:id="colEstadoPago" text="Pago" prefWidth="105"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: DETALLE DE RESERVA, TICKET Y CANCELACIÓN -->
+            <VBox prefWidth="420" minWidth="400" spacing="16">
+                <VBox styleClass="card" spacing="14">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label fx:id="lblDetalleLocalizador" text="A7K9Q2 · Confirmada" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblBadgeReserva" text="Confirmada" styleClass="badge-green"/>
+                    </HBox>
+
+                    <Label fx:id="lblDetalleRuta" text="MEX → CUN" styleClass="flight-route-big"/>
+
+                    <VBox spacing="4">
+                        <Label fx:id="lblDetalleFechaVuelo" text="18 nov 2026 · AE 204" style="-fx-font-weight: bold; -fx-font-size: 13px;"/>
+                        <Label fx:id="lblDetalleHorario" text="10:30 → 13:45 · Horas locales" styleClass="muted-text"/>
+                        <Label fx:id="lblDetallePasajeroAsiento" text="Valeria Morales · Asiento 12A" styleClass="muted-text"/>
+                        <Label fx:id="lblDetalleTarifaTotal" text="Turista Flex · $2,850 MXN (Tarjeta)" style="-fx-font-weight: bold; -fx-text-fill: #1E563B;"/>
+                    </VBox>
+
+                    <Separator/>
+
+                    <Button fx:id="btnVerTicket" text="Ver ticket y recibo electrónico" onAction="#verTicketYRecibo"
+                            styleClass="btn-primary" maxWidth="Infinity"/>
+
+                    <Button fx:id="btnCambiarAsiento" text="Cambiar asiento (Mapa A320)" onAction="#cambiarAsientoReserva"
+                            styleClass="btn-secondary" maxWidth="Infinity"/>
+
+                    <Button fx:id="btnReenviarCorreo" text="Reenviar itinerario al correo" onAction="#reenviarItinerarioCorreo"
+                            styleClass="btn-secondary" maxWidth="Infinity"/>
+
+                    <Button fx:id="btnCancelarReserva" text="Gestionar cancelación y reembolso" onAction="#gestionarCancelacion"
+                            styleClass="btn-card-danger-outline" maxWidth="Infinity"/>
+                </VBox>
+
+                <Label fx:id="lblBannerCorreo"
+                       text="Itinerario enviado a valeria.morales@email.com. Cada reserva genera un correo automático con su localizador y datos del viaje."
+                       wrapText="true"
+                       styleClass="info-banner-green"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

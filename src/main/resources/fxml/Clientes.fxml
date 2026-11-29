@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.ClientesController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Gestión de clientes y fidelización" styleClass="page-title"/>
+                <Label text="Directorio de pasajeros, documentación internacional y programa Aera Club" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="+ Registrar nuevo cliente" onAction="#abrirDialogoNuevoCliente" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- DISEÑO MAESTRO - DETALLE EN DOS COLUMNAS -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: DIRECTORIO + RESUMEN -->
+            <VBox HBox.hgrow="ALWAYS" spacing="16">
+                <VBox styleClass="card" spacing="14">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Directorio de clientes" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblResumenConteo" text="4 clientes · 3 miembros Aera Club" styleClass="badge-green"/>
+                    </HBox>
+
+                    <VBox spacing="4">
+                        <Label text="Buscar por nombre, correo o pasaporte" styleClass="muted-text"/>
+                        <TextField fx:id="txtBuscarCliente" promptText="Ej. Valeria, CL-001 o G12345678" styleClass="input-field"/>
+                    </VBox>
+
+                    <TableView fx:id="tablaClientes" prefHeight="320">
+                        <columns>
+                            <TableColumn fx:id="colId" text="ID" prefWidth="80"/>
+                            <TableColumn fx:id="colNombre" text="Cliente" prefWidth="160"/>
+                            <TableColumn fx:id="colCorreo" text="Contacto" prefWidth="185"/>
+                            <TableColumn fx:id="colMembresia" text="Membresía Aera Club" prefWidth="150"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+
+                <!-- TARJETA ATENCIÓN AL CLIENTE -->
+                <VBox styleClass="card" spacing="6">
+                    <Label text="Atención al cliente y privacidad" styleClass="section-title"/>
+                    <Label text="Consulta documentos, preferencias de asiento/alimentos y reservas desde la ficha. Los puntos Aera Club se acreditan a razón de 1 punto por cada $10 MXN de tarifa base volada."
+                           wrapText="true" styleClass="muted-text"/>
+                </VBox>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: FICHA DE CLIENTE Y FIDELIZACIÓN -->
+            <VBox prefWidth="440" minWidth="420" spacing="16">
+
+                <!-- TARJETA 1: DATOS Y DOCUMENTACIÓN -->
+                <VBox styleClass="card" spacing="12">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label fx:id="lblTituloFicha" text="Datos del cliente · CL-001" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblBadgePasaporte" text="Pasaporte vigente" styleClass="badge-green"/>
+                    </HBox>
+
+                    <VBox spacing="4">
+                        <Label text="Nombre completo" styleClass="muted-text"/>
+                        <TextField fx:id="txtNombreCliente" styleClass="input-field"/>
+                    </VBox>
+
+                    <HBox spacing="10">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label text="Correo de contacto" styleClass="muted-text"/>
+                            <TextField fx:id="txtCorreoCliente" styleClass="input-field"/>
+                        </VBox>
+                        <VBox spacing="4" prefWidth="155">
+                            <Label text="Teléfono" styleClass="muted-text"/>
+                            <TextField fx:id="txtTelefonoCliente" styleClass="input-field"/>
+                        </VBox>
+                    </HBox>
+
+                    <HBox spacing="10">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label text="Pasaporte" styleClass="muted-text"/>
+                            <TextField fx:id="txtPasaporte" styleClass="input-field"/>
+                        </VBox>
+                        <VBox spacing="4" prefWidth="130">
+                            <Label text="País emisor" styleClass="muted-text"/>
+                            <TextField fx:id="txtPaisEmisor" styleClass="input-field"/>
+                        </VBox>
+                        <VBox spacing="4" prefWidth="130">
+                            <Label text="Vigencia" styleClass="muted-text"/>
+                            <TextField fx:id="txtVigencia" styleClass="input-field"/>
+                        </VBox>
+                    </HBox>
+
+                    <HBox spacing="10">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label text="Preferencia de asiento" styleClass="muted-text"/>
+                            <ComboBox fx:id="cmbPrefAsiento" maxWidth="Infinity" styleClass="input-field"/>
+                        </VBox>
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label text="Preferencia de alimentos" styleClass="muted-text"/>
+                            <ComboBox fx:id="cmbPrefAlimento" maxWidth="Infinity" styleClass="input-field"/>
+                        </VBox>
+                    </HBox>
+
+                    <Button text="Guardar datos del cliente" onAction="#guardarDatosCliente" styleClass="btn-primary" maxWidth="Infinity"/>
+                </VBox>
+
+                <!-- TARJETA 2: PROGRAMA AERA CLUB -->
+                <VBox styleClass="card" spacing="12">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label fx:id="lblTituloAeraClub" text="Aera Club · Plata" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="lblNumeroSocio" text="Socia AC-001204" styleClass="muted-text"/>
+                    </HBox>
+
+                    <Label fx:id="lblPuntosAeraClub" text="12,480 puntos"
+                           style="-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #1E563B;"/>
+
+                    <Label fx:id="lblSiguienteNivel" text="Siguiente nivel: Oro · 20,000 puntos" styleClass="muted-text"/>
+
+                    <Label text="1 punto por $10 MXN de tarifa base. Acreditación automática después de volar. Vigencia: 24 meses."
+                           wrapText="true" styleClass="info-banner-green"/>
+
+                    <HBox spacing="10">
+                        <Button fx:id="btnActivarOEditarClub" text="Gestionar nivel Aera Club" onAction="#gestionarNivelAeraClub"
+                                styleClass="btn-secondary" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Button text="+ Sumar 500 pts" onAction="#bonificarPuntos"
+                                styleClass="btn-mini-green"/>
+                    </HBox>
+
+                    <Separator/>
+
+                    <VBox spacing="4">
+                        <Label text="Historial reciente de reservas" style="-fx-font-weight: bold; -fx-font-size: 12px;"/>
+                        <Label fx:id="lblHistorialReservas" text="A7K9Q2 · Cancún (Pagada) · B4R8N6 · Guadalajara (Cancelada)"
+                               wrapText="true" styleClass="muted-text"/>
+                    </VBox>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

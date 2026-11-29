@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.aerolinea.dostorres.aerolineadostorres.controller.EmpleadosController"
+            fitToWidth="true"
+            style="-fx-background-color: #F4F7F6; -fx-background: #F4F7F6; -fx-padding: 24;">
+
+    <VBox spacing="20">
+        <!-- ENCABEZADO -->
+        <HBox alignment="CENTER_LEFT">
+            <VBox spacing="4">
+                <Label text="Gestión de personal y tripulación" styleClass="page-title"/>
+                <Label text="Plantilla operativa, control de licencias AFAC, bases asignadas y disponibilidad" styleClass="muted-text"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="+ Registrar nuevo empleado" onAction="#abrirDialogoNuevoEmpleado" styleClass="btn-primary"/>
+        </HBox>
+
+        <!-- KPIS OPERATIVOS -->
+        <HBox spacing="16">
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Plantilla total" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiTotal" text="6 colaboradores" styleClass="kpi-value"/>
+                <Label text="Personal activo en sistema" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Tripulación de vuelo" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiTripulacion" text="4 asignados" styleClass="kpi-value"/>
+                <Label text="Pilotos y sobrecargos" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="Disponibles en base" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiDisponibles" text="4 activos" styleClass="kpi-value"/>
+                <Label text="Listos para asignación" styleClass="kpi-sub"/>
+            </VBox>
+            <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="4">
+                <Label text="En vuelo / descanso" styleClass="kpi-title"/>
+                <Label fx:id="lblKpiEnRuta" text="2 en rotación" styleClass="kpi-value"/>
+                <Label text="Control de jornadas" styleClass="kpi-sub"/>
+            </VBox>
+        </HBox>
+
+        <!-- CONTENIDO PRINCIPAL: DIRECTORIO IZQUIERDO + FICHA DERECHA -->
+        <HBox spacing="20" alignment="TOP_LEFT">
+
+            <!-- COLUMNA IZQUIERDA: DIRECTORIO -->
+            <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="14">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Directorio de colaboradores" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblConteoEmpleados" text="6 registros" styleClass="badge-green"/>
+                </HBox>
+
+                <HBox spacing="10">
+                    <TextField fx:id="txtBuscarEmpleado" promptText="Buscar por nombre, ID (EMP-101) o licencia..."
+                               HBox.hgrow="ALWAYS" styleClass="input-field"/>
+                    <ComboBox fx:id="cmbFiltroDepartamento" prefWidth="210" styleClass="input-field"/>
+                </HBox>
+
+                <TableView fx:id="tablaEmpleados" prefHeight="360">
+                    <columns>
+                        <TableColumn fx:id="colId" text="ID" prefWidth="90"/>
+                        <TableColumn fx:id="colNombre" text="Colaborador" prefWidth="165"/>
+                        <TableColumn fx:id="colRolBase" text="Puesto / Base" prefWidth="185"/>
+                        <TableColumn fx:id="colLicencia" text="Licencia / Vigencia" prefWidth="175"/>
+                        <TableColumn fx:id="colEstado" text="Estado" prefWidth="105"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+            <!-- COLUMNA DERECHA: FICHA DE EXPEDIENTE Y EDICIÓN -->
+            <VBox styleClass="card" prefWidth="420" minWidth="400" spacing="12">
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblFichaTitulo" text="Expediente · EMP-101" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="lblBadgeEstado" text="En vuelo" styleClass="badge-green"/>
+                </HBox>
+
+                <VBox spacing="4">
+                    <Label text="Nombre completo" styleClass="muted-text"/>
+                    <TextField fx:id="txtNombre" styleClass="input-field"/>
+                </VBox>
+
+                <HBox spacing="10">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Correo corporativo" styleClass="muted-text"/>
+                        <TextField fx:id="txtCorreo" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" prefWidth="145">
+                        <Label text="Teléfono" styleClass="muted-text"/>
+                        <TextField fx:id="txtTelefono" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="10">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Departamento" styleClass="muted-text"/>
+                        <ComboBox fx:id="cmbDepartamento" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" prefWidth="115">
+                        <Label text="Base" styleClass="muted-text"/>
+                        <ComboBox fx:id="cmbBase" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <VBox spacing="4">
+                    <Label text="Puesto operativo" styleClass="muted-text"/>
+                    <TextField fx:id="txtPuesto" styleClass="input-field"/>
+                </VBox>
+
+                <HBox spacing="10">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Licencia / Certificación" styleClass="muted-text"/>
+                        <TextField fx:id="txtLicencia" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" prefWidth="140">
+                        <Label text="Vigencia" styleClass="muted-text"/>
+                        <TextField fx:id="txtVigencia" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="10">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Estado operativo" styleClass="muted-text"/>
+                        <ComboBox fx:id="cmbEstadoOperativo" maxWidth="Infinity" styleClass="input-field"/>
+                    </VBox>
+                    <VBox spacing="4" prefWidth="150">
+                        <Label text="Sueldo base quincenal" styleClass="muted-text"/>
+                        <TextField fx:id="txtSalarioBase" styleClass="input-field"/>
+                    </VBox>
+                </HBox>
+
+                <Separator/>
+
+                <Button text="Guardar cambios del expediente" onAction="#guardarCambiosEmpleado"
+                        styleClass="btn-primary" maxWidth="Infinity"/>
+
+                <Button text="Dar de baja / suspender colaborador" onAction="#toggleBajaEmpleado"
+                        styleClass="btn-card-danger-outline" maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
