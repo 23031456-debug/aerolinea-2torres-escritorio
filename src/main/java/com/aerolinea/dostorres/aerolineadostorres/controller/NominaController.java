@@ -1,6 +1,7 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.NominaRegistro;
+import com.aerolinea.dostorres.aerolineadostorres.service.NominaRepository;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
@@ -10,6 +11,7 @@ import com.lowagie.text.Phrase;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -22,6 +24,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 public class NominaController {
 
@@ -61,10 +64,10 @@ public class NominaController {
 
         spnHorasExtra.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 40, 0));
 
-        cargarRegistrosNomina();
-
         listaFiltrada = new FilteredList<>(listaNomina, n -> true);
         tablaNomina.setItems(listaFiltrada);
+
+        cmbPeriodo.setOnAction(e -> cargarNominaDesdeFirestore(cmbPeriodo.getValue()));
 
         txtBuscarNomina.textProperty().addListener((obs, o, n) -> {
             String f = n == null ? "" : n.trim().toLowerCase();
@@ -84,31 +87,26 @@ public class NominaController {
         spnHorasExtra.valueProperty().addListener((obs, o, n) -> previsualizarCalculo());
         txtBono.textProperty().addListener((obs, o, n) -> previsualizarCalculo());
 
-        tablaNomina.getSelectionModel().selectFirst();
-        actualizarKpis();
+        cargarNominaDesdeFirestore(cmbPeriodo.getValue());
     }
 
-    private void cargarRegistrosNomina() {
-        String per = "Quincena 22 · 16–30 Nov 2026";
-        listaNomina.setAll(
-                new NominaRegistro("NOM-2201", "EMP-101", "Cap. Alejandro Ríos", "Comandante A320",
-                        per, 38500, 6, 650, 2500, "Timbrado / Pagado"),
-
-                new NominaRegistro("NOM-2202", "EMP-102", "P.O. Mariana Vega", "Primer Oficial A320",
-                        per, 26000, 4, 480, 1500, "Timbrado / Pagado"),
-
-                new NominaRegistro("NOM-2203", "EMP-103", "Camila Hernández", "Jefa de Cabina",
-                        per, 14500, 5, 260, 1000, "Pendiente"),
-
-                new NominaRegistro("NOM-2204", "EMP-104", "Diego Navarro", "Sobrecargo Ejecutivo",
-                        per, 12800, 2, 220, 800, "Pendiente"),
-
-                new NominaRegistro("NOM-2205", "EMP-105", "Fernanda Soto", "Supervisora Check-in",
-                        per, 11200, 3, 190, 900, "Pendiente"),
-
-                new NominaRegistro("NOM-2206", "EMP-106", "Ing. Carlos Méndez", "Técnico Aeronáutico",
-                        per, 19400, 4, 340, 1200, "Timbrado / Pagado")
-        );
+    private void cargarNominaDesdeFirestore(String periodo) {
+        lblDetalleFolio.setText("Sincronizando con Firestore...");
+        new Thread(() -> {
+            try {
+                List<NominaRegistro> remotos = NominaRepository.obtenerPorPeriodo(periodo);
+                Platform.runLater(() -> {
+                    listaNomina.setAll(remotos);
+                    if (!listaNomina.isEmpty()) {
+                        tablaNomina.getSelectionModel().selectFirst();
+                    }
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblDetalleFolio.setText("Error al cargar Firestore"));
+            }
+        }).start();
     }
 
     private void cargarDetalle(NominaRegistro r) {
@@ -163,36 +161,60 @@ public class NominaController {
         registroSeleccionado.setBonoOperativo(bono);
         registroSeleccionado.setEstadoPago("Timbrado / Pagado");
 
-        tablaNomina.refresh();
-        cargarDetalle(registroSeleccionado);
-        actualizarKpis();
+        new Thread(() -> {
+            try {
+                NominaRepository.guardarOActualizar(registroSeleccionado);
+                Platform.runLater(() -> {
+                    tablaNomina.refresh();
+                    cargarDetalle(registroSeleccionado);
+                    actualizarKpis();
 
-        Alert ok = new Alert(Alert.AlertType.INFORMATION);
-        ok.setTitle("Nómina timbrada");
-        ok.setHeaderText("Dispersión confirmada · " + registroSeleccionado.getIdRecibo());
-        ok.setContentText("Se autorizó el depósito de " + registroSeleccionado.getNetoFormateado()
-                + " a " + registroSeleccionado.getEmpleadoNombre() + ".");
-        ok.showAndWait();
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("Nómina timbrada en Firestore");
+                    ok.setHeaderText("Dispersión guardada · " + registroSeleccionado.getIdRecibo());
+                    ok.setContentText("Se autorizó el depósito de " + registroSeleccionado.getNetoFormateado()
+                            + " a " + registroSeleccionado.getEmpleadoNombre() + ".");
+                    ok.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
     private void dispersarTodaLaNomina() {
-        int procesados = 0;
-        for (NominaRegistro r : listaNomina) {
-            if (!"Timbrado / Pagado".equalsIgnoreCase(r.getEstadoPago())) {
-                r.setEstadoPago("Timbrado / Pagado");
-                procesados++;
-            }
-        }
-        tablaNomina.refresh();
-        if (registroSeleccionado != null) cargarDetalle(registroSeleccionado);
-        actualizarKpis();
+        long pendientes = listaNomina.stream()
+                .filter(r -> !"Timbrado / Pagado".equalsIgnoreCase(r.getEstadoPago()))
+                .count();
 
-        Alert ok = new Alert(Alert.AlertType.INFORMATION);
-        ok.setTitle("Dispersión masiva completada");
-        ok.setHeaderText("Nómina quincenal liquidada");
-        ok.setContentText("Se timbraron y dispersaron " + procesados + " recibos pendientes.");
-        ok.showAndWait();
+        if (pendientes == 0) {
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Sin pendientes");
+            info.setHeaderText("Todos los recibos ya están pagados");
+            info.setContentText("No hay recibos pendientes en " + cmbPeriodo.getValue() + ".");
+            info.showAndWait();
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                NominaRepository.dispersarPendientes(listaNomina);
+                Platform.runLater(() -> {
+                    tablaNomina.refresh();
+                    if (registroSeleccionado != null) cargarDetalle(registroSeleccionado);
+                    actualizarKpis();
+
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("Dispersión masiva completada en Firestore");
+                    ok.setHeaderText("Nómina quincenal liquidada");
+                    ok.setContentText("Se timbraron y sincronizaron " + pendientes + " recibos pendientes en NOMINA_TURNOS.");
+                    ok.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML

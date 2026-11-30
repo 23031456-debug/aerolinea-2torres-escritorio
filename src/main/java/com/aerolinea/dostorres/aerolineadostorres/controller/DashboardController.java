@@ -1,11 +1,17 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
+import com.aerolinea.dostorres.aerolineadostorres.model.Vuelo;
 import com.aerolinea.dostorres.aerolineadostorres.model.VueloOperacion;
+import com.aerolinea.dostorres.aerolineadostorres.service.VueloRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class DashboardController {
 
@@ -24,18 +30,58 @@ public class DashboardController {
         colPasajeros.setCellValueFactory(new PropertyValueFactory<>("pasajeros"));
         colEstado.setCellValueFactory(new PropertyValueFactory<>("estadoBadge"));
 
-        cargarDatosIniciales();
+        tablaOperaciones.setItems(listaCompleta);
+        cargarOperacionesDesdeFirestore();
     }
 
-    private void cargarDatosIniciales() {
-        listaCompleta.setAll(
-                new VueloOperacion("AE 410", "MEX → MID", "Salida real 08:52", "Salida", "08:50–10:45", "ETA 10:47", "132", "En vuelo"),
-                new VueloOperacion("AE 101", "GDL → MEX", "En posición 24", "Llegada", "07:20–08:40", "Real 08:36", "116", "Llegado"),
-                new VueloOperacion("AE 204", "MEX → CUN", "Puerta 12", "Salida", "10:30–13:45", "Sin cambios", "120", "Programado"),
-                new VueloOperacion("AE 318", "MEX → MTY", "Revisión técnica", "Salida", "09:15–10:55", "10:00–11:40", "144", "Retraso +45 min"),
-                new VueloOperacion("AE 126", "MEX → GDL", "Meteorología en destino", "Salida", "11:15–12:35", "Sin operación", "—", "Cancelado")
-        );
-        tablaOperaciones.setItems(listaCompleta);
+    private void cargarOperacionesDesdeFirestore() {
+        new Thread(() -> {
+            try {
+                List<Vuelo> vuelos = VueloRepository.obtenerTodos();
+                List<VueloOperacion> operaciones = new ArrayList<>();
+
+                for (Vuelo v : vuelos) {
+                    String origen = v.getOrigenCodigo() != null ? v.getOrigenCodigo() : "MEX";
+                    String destino = v.getDestinoCodigo() != null ? v.getDestinoCodigo() : "CUN";
+                    String trayecto = origen + " → " + destino;
+                    String tipo = "MEX".equalsIgnoreCase(destino) && !"MEX".equalsIgnoreCase(origen)
+                            ? "Llegada"
+                            : "Salida";
+
+                    String salida = v.getHoraSalida() != null ? v.getHoraSalida() : "00:00";
+                    String llegada = v.getHoraLlegada() != null ? v.getHoraLlegada() : "00:00";
+                    String horarioPrevisto = salida + "–" + llegada;
+
+                    String estado = v.getEstado() != null ? v.getEstado() : "Programado";
+                    String detalleEstado = switch (estado) {
+                        case "Cancelado" -> "Sin operación";
+                        case "Retrasado" -> "Demora reportada";
+                        case "En vuelo" -> "ETA " + llegada;
+                        case "Aterrizado" -> "Real " + llegada;
+                        default -> v.getPuerta() != null ? v.getPuerta() : "Sin cambios";
+                    };
+
+                    int ocupados = v.getAsientosOcupados() != null ? v.getAsientosOcupados().size() : 0;
+                    String pasajerosStr = "Cancelado".equalsIgnoreCase(estado) ? "—" : ocupados + " pax";
+                    String subtexto = v.getAeronave() != null ? v.getAeronave() : "Base MEX";
+
+                    operaciones.add(new VueloOperacion(
+                            v.getNumeroVuelo(),
+                            trayecto,
+                            subtexto,
+                            tipo,
+                            horarioPrevisto,
+                            detalleEstado,
+                            pasajerosStr,
+                            estado
+                    ));
+                }
+
+                Platform.runLater(() -> listaCompleta.setAll(operaciones));
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
@@ -45,20 +91,30 @@ public class DashboardController {
 
     @FXML
     private void filtrarSalidas() {
-        tablaOperaciones.setItems(listaCompleta.filtered(v -> v.getTipo().equals("Salida")));
+        tablaOperaciones.setItems(listaCompleta.filtered(v -> "Salida".equalsIgnoreCase(v.getTipo())));
     }
 
     @FXML
     private void filtrarLlegadas() {
-        tablaOperaciones.setItems(listaCompleta.filtered(v -> v.getTipo().equals("Llegada")));
+        tablaOperaciones.setItems(listaCompleta.filtered(v -> "Llegada".equalsIgnoreCase(v.getTipo())));
     }
 
     @FXML
     private void exportarReporte() {
+        long total = listaCompleta.size();
+        long salidas = listaCompleta.stream().filter(v -> "Salida".equalsIgnoreCase(v.getTipo())).count();
+        long llegadas = listaCompleta.stream().filter(v -> "Llegada".equalsIgnoreCase(v.getTipo())).count();
+        long cancelados = listaCompleta.stream().filter(v -> "Cancelado".equalsIgnoreCase(v.getEstadoBadge())).count();
+
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Exportar reporte operativo");
-        alert.setHeaderText("Reporte generado");
-        alert.setContentText("El resumen de operaciones del día se ha preparado correctamente.");
+        alert.setTitle("Exportar reporte operativo · Firestore");
+        alert.setHeaderText("Resumen de operaciones sincronizado en tiempo real");
+        alert.setContentText(
+                "Total de vuelos registrados en Firestore: " + total + "\n" +
+                        "Salidas programadas: " + salidas + "\n" +
+                        "Llegadas programadas: " + llegadas + "\n" +
+                        "Vuelos cancelados: " + cancelados
+        );
         alert.showAndWait();
     }
 }

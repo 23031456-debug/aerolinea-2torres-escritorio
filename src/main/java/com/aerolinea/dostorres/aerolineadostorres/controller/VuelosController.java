@@ -2,6 +2,8 @@ package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioSesion;
 import com.aerolinea.dostorres.aerolineadostorres.model.Vuelo;
+import com.aerolinea.dostorres.aerolineadostorres.service.VueloRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -36,7 +38,7 @@ public class VuelosController {
         btnCrearHorario.setVisible(esAdmin);
         btnCrearHorario.setManaged(esAdmin);
 
-        datePickerVuelos.setValue(LocalDate.of(2026, 11, 18));
+        datePickerVuelos.setValue(LocalDate.now());
         datePickerVuelos.setOnAction(e -> renderizarTarjetas());
 
         cmbFiltroEstado.setItems(FXCollections.observableArrayList(
@@ -45,58 +47,95 @@ public class VuelosController {
         cmbFiltroEstado.setValue("Todos los estados");
         cmbFiltroEstado.setOnAction(e -> renderizarTarjetas());
 
-        cargarVuelosIniciales();
-        renderizarTarjetas();
+        cargarVuelosDesdeFirestore();
     }
 
-    private void cargarVuelosIniciales() {
-        listaVuelos.setAll(
+    private void cargarVuelosDesdeFirestore() {
+        lblTotalVuelos.setText("Sincronizando vuelos con Firebase Firestore...");
+
+        new Thread(() -> {
+            try {
+                List<Vuelo> remotos = VueloRepository.obtenerTodos();
+
+                if (remotos.isEmpty()) {
+                    sembrarVuelosInicialesEnFirestore();
+                    remotos = VueloRepository.obtenerTodos();
+                }
+
+                List<Vuelo> finalRemotos = remotos;
+                Platform.runLater(() -> {
+                    listaVuelos.setAll(finalRemotos);
+                    if (!listaVuelos.isEmpty() && vuelosDelDiaSeleccionado().isEmpty()) {
+                        datePickerVuelos.setValue(LocalDate.parse(listaVuelos.get(0).getFecha()));
+                    }
+                    renderizarTarjetas();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> {
+                    lblTotalVuelos.setText("Error al conectar con Firestore");
+                    mostrarError("Error de sincronización", "No se pudieron cargar los vuelos desde Firebase:\n" + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    private void sembrarVuelosInicialesEnFirestore() throws Exception {
+        String hoy = LocalDate.now().toString();
+        List<Vuelo> semilla = List.of(
                 new Vuelo("AE 204", "MEX", "Ciudad de México", "CUN", "Cancún",
-                        "2026-11-18", "10:30", "13:45", "Programado",
+                        hoy, "10:30", "13:45", "Programado",
                         "Salida y llegada previstas · Puerta 12",
-                        null, "Equipo 04 · 2 pilotos + 4 TCP", 120),
+                        "A320 · XA-AEM", "Equipo 04 · 2 pilotos + 4 TCP", 0),
 
                 new Vuelo("AE 318", "MEX", "Ciudad de México", "MTY", "Monterrey",
-                        "2026-11-18", "10:00", "11:40", "Retrasado",
-                        "Antes 09:15 → 10:55 · +45 min · Revisión técnica",
-                        "A320 · XA-AEM", null, 144),
-
-                new Vuelo("AE 126", "MEX", "Ciudad de México", "GDL", "Guadalajara",
-                        "2026-11-18", "11:15", "12:35", "Cancelado",
-                        "Horario cancelado · Meteorología en destino",
-                        null, null, 0),
+                        hoy, "12:00", "13:40", "Retrasado",
+                        "Demora operativa reportada · Puerta 08",
+                        "A320 · XA-AEN", null, 0),
 
                 new Vuelo("AE 410", "MEX", "Ciudad de México", "MID", "Mérida",
-                        "2026-11-18", "08:50", "10:45", "Salido",
-                        "Salida real 08:52 · Llegada estimada 10:47",
-                        "A320 · XA-AEN", "Equipo 07 · 2 pilotos + 4 TCP", 132),
-
-                new Vuelo("AE 101", "GDL", "Guadalajara", "MEX", "Ciudad de México",
-                        "2026-11-18", "07:20", "08:40", "Llegado",
-                        "Llegada real 08:36 · En posición 24",
-                        "A320 · XA-AEP", "Equipo 02 · 2 pilotos + 4 TCP", 116),
-
-                new Vuelo("AE 510", "MEX", "Ciudad de México", "TIJ", "Tijuana",
-                        "2026-11-19", "09:00", "12:15", "Programado",
-                        "Salida programada mañana · Puerta 08",
-                        "A320neo · XA-AES", "Equipo 01 · 2 pilotos + 4 TCP", 85)
+                        hoy, "15:50", "17:45", "Programado",
+                        "Salida y llegada previstas · Puerta 14",
+                        "A320neo · XA-AES", "Equipo 07 · 2 pilotos + 4 TCP", 0)
         );
+
+        for (Vuelo v : semilla) {
+            VueloRepository.guardarOActualizar(v);
+        }
+    }
+
+    private void guardarEnNubeYRefrescar(Vuelo vuelo, boolean esNuevo) {
+        new Thread(() -> {
+            try {
+                VueloRepository.guardarOActualizar(vuelo);
+                Platform.runLater(() -> {
+                    if (esNuevo) {
+                        listaVuelos.add(vuelo);
+                        datePickerVuelos.setValue(LocalDate.parse(vuelo.getFecha()));
+                    }
+                    renderizarTarjetas();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> mostrarError("Error al guardar en Firestore", e.getMessage()));
+            }
+        }).start();
     }
 
     private List<Vuelo> vuelosDelDiaSeleccionado() {
         LocalDate fechaSel = datePickerVuelos.getValue();
-        String fechaIso = (fechaSel != null) ? fechaSel.toString() : "2026-11-18";
+        String fechaIso = (fechaSel != null) ? fechaSel.toString() : LocalDate.now().toString();
         return listaVuelos.stream()
-                .filter(v -> v.getFecha().equals(fechaIso))
+                .filter(v -> fechaIso.equals(v.getFecha()))
                 .toList();
     }
 
     private void actualizarContadores(List<Vuelo> delDia) {
-        lblCountProgramados.setText(String.valueOf(delDia.stream().filter(v -> v.getEstado().equals("Programado")).count()));
-        lblCountRetrasados.setText(String.valueOf(delDia.stream().filter(v -> v.getEstado().equals("Retrasado")).count()));
-        lblCountCancelados.setText(String.valueOf(delDia.stream().filter(v -> v.getEstado().equals("Cancelado")).count()));
-        lblCountSalidos.setText(String.valueOf(delDia.stream().filter(v -> v.getEstado().equals("Salido")).count()));
-        lblCountLlegados.setText(String.valueOf(delDia.stream().filter(v -> v.getEstado().equals("Llegado")).count()));
+        lblCountProgramados.setText(String.valueOf(delDia.stream().filter(v -> "Programado".equals(v.getEstado())).count()));
+        lblCountRetrasados.setText(String.valueOf(delDia.stream().filter(v -> "Retrasado".equals(v.getEstado())).count()));
+        lblCountCancelados.setText(String.valueOf(delDia.stream().filter(v -> "Cancelado".equals(v.getEstado())).count()));
+        lblCountSalidos.setText(String.valueOf(delDia.stream().filter(v -> "Salido".equals(v.getEstado())).count()));
+        lblCountLlegados.setText(String.valueOf(delDia.stream().filter(v -> "Llegado".equals(v.getEstado())).count()));
     }
 
     private void renderizarTarjetas() {
@@ -106,11 +145,11 @@ public class VuelosController {
 
         String filtro = cmbFiltroEstado.getValue();
         List<Vuelo> filtrados = delDia.stream()
-                .filter(v -> filtro == null || filtro.equals("Todos los estados") || v.getEstado().equals(filtro))
+                .filter(v -> filtro == null || filtro.equals("Todos los estados") || filtro.equals(v.getEstado()))
                 .toList();
 
-        LocalDate fechaSel = datePickerVuelos.getValue() != null ? datePickerVuelos.getValue() : LocalDate.of(2026, 11, 18);
-        lblTotalVuelos.setText("Vuelos del " + fechaSel.format(fmt) + " · " + filtrados.size());
+        LocalDate fechaSel = datePickerVuelos.getValue() != null ? datePickerVuelos.getValue() : LocalDate.now();
+        lblTotalVuelos.setText("Vuelos del " + fechaSel.format(fmt) + " · " + filtrados.size() + " (Firestore)");
 
         if (filtrados.isEmpty()) {
             Label vacio = new Label("No hay vuelos programados para esta fecha o filtro.");
@@ -155,15 +194,15 @@ public class VuelosController {
         lblCiudades.getStyleClass().add("muted-text");
         Label lblSub = new Label(v.getSubtextoOperativo());
         lblSub.setWrapText(true);
-        lblSub.setStyle(v.getEstado().equals("Retrasado") ? "-fx-text-fill: #9A6700; -fx-font-size: 11px;" :
-                v.getEstado().equals("Cancelado") ? "-fx-text-fill: #B4383F; -fx-font-size: 11px;" :
+        lblSub.setStyle("Retrasado".equals(v.getEstado()) ? "-fx-text-fill: #9A6700; -fx-font-size: 11px;" :
+                "Cancelado".equals(v.getEstado()) ? "-fx-text-fill: #B4383F; -fx-font-size: 11px;" :
                         "-fx-text-fill: #5C7368; -fx-font-size: 11px;");
         infoBox.getChildren().addAll(lblCiudades, lblSub);
 
         Separator sep = new Separator();
         card.getChildren().addAll(topRow, routeRow, infoBox, sep);
 
-        if (v.getEstado().equals("Cancelado")) {
+        if ("Cancelado".equals(v.getEstado())) {
             Label lblLib = new Label("✈ Aeronave y tripulación liberadas");
             lblLib.getStyleClass().add("muted-text");
             card.getChildren().add(lblLib);
@@ -180,7 +219,7 @@ public class VuelosController {
         HBox.setHgrow(spAero, Priority.ALWAYS);
         rowAeronave.getChildren().addAll(lblAero, spAero);
 
-        if (esAdmin && (v.getEstado().equals("Programado") || v.getEstado().equals("Retrasado"))) {
+        if (esAdmin && ("Programado".equals(v.getEstado()) || "Retrasado".equals(v.getEstado()))) {
             Button btnAero = new Button(sinAeronave ? "Asignar" : "Cambiar");
             btnAero.getStyleClass().add(sinAeronave ? "btn-mini-green" : "btn-mini-outline");
             btnAero.setOnAction(e -> asignarAeronave(v));
@@ -197,7 +236,7 @@ public class VuelosController {
         HBox.setHgrow(spTrip, Priority.ALWAYS);
         rowTrip.getChildren().addAll(lblTrip, spTrip);
 
-        if (esAdmin && (v.getEstado().equals("Programado") || v.getEstado().equals("Retrasado"))) {
+        if (esAdmin && ("Programado".equals(v.getEstado()) || "Retrasado".equals(v.getEstado()))) {
             Button btnTrip = new Button(sinTrip ? "Asignar" : "Cambiar");
             btnTrip.getStyleClass().add(sinTrip ? "btn-mini-green" : "btn-mini-outline");
             btnTrip.setOnAction(e -> asignarTripulacion(v));
@@ -206,7 +245,7 @@ public class VuelosController {
 
         card.getChildren().addAll(rowAeronave, rowTrip);
 
-        if (esAdmin && (v.getEstado().equals("Programado") || v.getEstado().equals("Retrasado"))) {
+        if (esAdmin && ("Programado".equals(v.getEstado()) || "Retrasado".equals(v.getEstado()))) {
             HBox actions = new HBox(10);
             actions.setPadding(new Insets(4, 0, 0, 0));
 
@@ -240,10 +279,10 @@ public class VuelosController {
     @FXML
     private void abrirDialogoCrearVuelo() {
         Dialog<Vuelo> dialog = new Dialog<>();
-        dialog.setTitle("Crear nuevo horario de vuelo");
-        dialog.setHeaderText("Datos del horario · Modo: crear");
+        dialog.setTitle("Crear nuevo horario de vuelo (Firestore)");
+        dialog.setHeaderText("Publicar vuelo en colección VUELOS");
 
-        ButtonType btnGuardar = new ButtonType("Validar y crear horario", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnGuardar = new ButtonType("Guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardar, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
@@ -252,7 +291,7 @@ public class VuelosController {
         grid.setPadding(new Insets(16));
 
         TextField txtNum = new TextField("AE 502");
-        DatePicker dpFecha = new DatePicker(datePickerVuelos.getValue() != null ? datePickerVuelos.getValue() : LocalDate.of(2026, 11, 18));
+        DatePicker dpFecha = new DatePicker(datePickerVuelos.getValue() != null ? datePickerVuelos.getValue() : LocalDate.now());
         TextField txtOrigen = new TextField("MEX");
         TextField txtOrigenCiudad = new TextField("Ciudad de México");
         TextField txtDestino = new TextField("OAX");
@@ -272,8 +311,8 @@ public class VuelosController {
 
         dialog.setResultConverter(btn -> {
             if (btn == btnGuardar && !txtNum.getText().isBlank()) {
-                LocalDate fechaElegida = dpFecha.getValue() != null ? dpFecha.getValue() : LocalDate.of(2026, 11, 18);
-                return new Vuelo(
+                LocalDate fechaElegida = dpFecha.getValue() != null ? dpFecha.getValue() : LocalDate.now();
+                Vuelo nuevo = new Vuelo(
                         txtNum.getText().trim(),
                         txtOrigen.getText().trim().toUpperCase(),
                         txtOrigenCiudad.getText().trim(),
@@ -286,22 +325,20 @@ public class VuelosController {
                         "Salida y llegada previstas · " + txtPuerta.getText().trim(),
                         null, null, 0
                 );
+                nuevo.setPuerta(txtPuerta.getText().trim());
+                return nuevo;
             }
             return null;
         });
 
-        dialog.showAndWait().ifPresent(nuevo -> {
-            listaVuelos.add(nuevo);
-            datePickerVuelos.setValue(LocalDate.parse(nuevo.getFecha()));
-            renderizarTarjetas();
-        });
+        dialog.showAndWait().ifPresent(nuevo -> guardarEnNubeYRefrescar(nuevo, true));
     }
 
     private void asignarAeronave(Vuelo v) {
         List<String> flota = List.of(
-                "A320 · XA-AER (180 asientos)",
-                "A320neo · XA-AES (186 asientos)",
-                "B737-800 · XA-AET (174 asientos)"
+                "A320 · XA-AER",
+                "A320neo · XA-AES",
+                "B737-800 · XA-AET"
         );
         ChoiceDialog<String> dialog = new ChoiceDialog<>(flota.get(0), flota);
         dialog.setTitle("Asignar aeronave");
@@ -309,16 +346,16 @@ public class VuelosController {
         dialog.setContentText("Selecciona aeronave disponible:");
 
         dialog.showAndWait().ifPresent(seleccion -> {
-            v.setAeronave(seleccion.split(" \\(")[0]);
-            renderizarTarjetas();
+            v.setAeronave(seleccion);
+            guardarEnNubeYRefrescar(v, false);
         });
     }
 
     private void asignarTripulacion(Vuelo v) {
         List<String> equipos = List.of(
-                "Equipo 01 · Diego Ramírez + Lucía Hernández + 4 TCP",
-                "Equipo 04 · Pablo Torres + Sofía Mendoza + 4 TCP",
-                "Equipo 06 · Tripulación de reserva MEX"
+                "Equipo 01 · 2 pilotos + 4 TCP",
+                "Equipo 04 · 2 pilotos + 4 TCP",
+                "Equipo 06 · 2 pilotos + 4 TCP"
         );
         ChoiceDialog<String> dialog = new ChoiceDialog<>(equipos.get(0), equipos);
         dialog.setTitle("Asignar tripulación");
@@ -326,8 +363,9 @@ public class VuelosController {
         dialog.setContentText("Selecciona equipo disponible:");
 
         dialog.showAndWait().ifPresent(seleccion -> {
-            v.setTripulacion(seleccion.split(" · ")[0] + " · 2 pilotos + 4 TCP");
-            renderizarTarjetas();
+            v.setTripulacion(seleccion);
+            v.setTripulacionIds(List.of(seleccion.split(" · ")[0]));
+            guardarEnNubeYRefrescar(v, false);
         });
     }
 
@@ -340,14 +378,17 @@ public class VuelosController {
 
         dialog.showAndWait().ifPresent(nuevoEstado -> {
             v.setEstado(nuevoEstado);
-            if (nuevoEstado.equals("Cancelado")) {
+            if ("Cancelado".equals(nuevoEstado)) {
                 v.setSubtextoOperativo("Horario cancelado · Aeronave y tripulación liberadas");
                 v.setAeronave(null);
                 v.setTripulacion(null);
-            } else if (nuevoEstado.equals("Retrasado")) {
+                v.getTripulacionIds().clear();
+            } else if ("Retrasado".equals(nuevoEstado)) {
                 v.setSubtextoOperativo("Demora operativa reportada · Nuevo horario en revisión");
+            } else {
+                v.setSubtextoOperativo("Estado actualizado a " + nuevoEstado + " · " + v.getPuerta());
             }
-            renderizarTarjetas();
+            guardarEnNubeYRefrescar(v, false);
         });
     }
 
@@ -357,19 +398,36 @@ public class VuelosController {
             alerta.setTitle("Eliminación bloqueada");
             alerta.setHeaderText("Eliminar no es cancelar");
             alerta.setContentText("El vuelo " + v.getNumeroVuelo() + " tiene " + v.getPasajerosReservados()
-                    + " pasajeros asociados.\nSi ya existen pasajeros, debes cambiar su estado a Cancelado para gestionar reembolsos.");
+                    + " pasajeros asociados.\nSi ya existen pasajeros, debes cambiar su estado a Cancelado.");
             alerta.showAndWait();
             return;
         }
 
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Eliminar horario");
+        confirm.setTitle("Eliminar horario de Firestore");
         confirm.setHeaderText("¿Eliminar el horario " + v.getNumeroVuelo() + "?");
-        confirm.setContentText("El vuelo no tiene reservas ni pagos asociados. Esta acción no se puede deshacer.");
+        confirm.setContentText("Se eliminará permanentemente de la colección VUELOS en Firebase.");
         Optional<ButtonType> res = confirm.showAndWait();
         if (res.isPresent() && res.get() == ButtonType.OK) {
-            listaVuelos.remove(v);
-            renderizarTarjetas();
+            new Thread(() -> {
+                try {
+                    VueloRepository.eliminar(v.getIdVuelo());
+                    Platform.runLater(() -> {
+                        listaVuelos.remove(v);
+                        renderizarTarjetas();
+                    });
+                } catch (Exception e) {
+                    Platform.runLater(() -> mostrarError("Error al eliminar", e.getMessage()));
+                }
+            }).start();
         }
+    }
+
+    private void mostrarError(String titulo, String mensaje) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+        alert.showAndWait();
     }
 }

@@ -10,8 +10,10 @@ public class Empleado {
     private String baseOperativa; // "MEX", "GDL", "CUN", "MTY"
     private String licenciaNumero;
     private String licenciaVigencia;
-    private String estadoOperativo; // "Activo", "En vuelo", "Descanso", "Incapacidad"
+    private String estadoOperativo; // "Activo", "En vuelo", "Descanso", "Incapacidad", "Baja"
     private double salarioBaseQuincenal;
+
+    public Empleado() {}
 
     public Empleado(String idEmpleado, String nombre, String correo, String telefono,
                     String departamento, String puesto, String baseOperativa,

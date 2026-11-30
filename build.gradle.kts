@@ -44,6 +44,8 @@ dependencies {
     // Envío de correos electrónicos tras reservación
     implementation("com.sun.mail:jakarta.mail:2.0.1")
 
+    implementation("com.google.firebase:firebase-admin:9.4.1")
+
     // Evita advertencias de logs de Firebase en consola
     implementation("org.slf4j:slf4j-simple:2.0.16")
 

@@ -1,6 +1,8 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.Empleado;
+import com.aerolinea.dostorres.aerolineadostorres.service.EmpleadoRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -53,8 +55,6 @@ public class EmpleadosController {
         cmbBase.setItems(FXCollections.observableArrayList(bases));
         cmbEstadoOperativo.setItems(FXCollections.observableArrayList(estados));
 
-        cargarPersonalInicial();
-
         listaFiltrada = new FilteredList<>(listaEmpleados, e -> true);
         tablaEmpleados.setItems(listaFiltrada);
 
@@ -67,36 +67,26 @@ public class EmpleadosController {
             }
         });
 
-        tablaEmpleados.getSelectionModel().selectFirst();
-        actualizarKpis();
+        cargarPersonalDesdeFirestore();
     }
 
-    private void cargarPersonalInicial() {
-        listaEmpleados.setAll(
-                new Empleado("EMP-101", "Cap. Alejandro Ríos", "alejandro.rios@2torres.mx", "+52 55 4102 8810",
-                        "Tripulación de Vuelo", "Comandante A320", "MEX",
-                        "TLA-89412", "15 oct 2028", "En vuelo", 38500),
-
-                new Empleado("EMP-102", "P.O. Mariana Vega", "mariana.vega@2torres.mx", "+52 55 4102 8811",
-                        "Tripulación de Vuelo", "Primer Oficial A320", "MEX",
-                        "PC-77319", "22 mar 2028", "En vuelo", 26000),
-
-                new Empleado("EMP-103", "Camila Hernández", "camila.hernandez@2torres.mx", "+52 55 4102 8820",
-                        "Sobrecargos", "Jefa de Cabina", "MEX",
-                        "SC-55104", "10 ene 2028", "Activo", 14500),
-
-                new Empleado("EMP-104", "Diego Navarro", "diego.navarro@2torres.mx", "+52 33 3890 1122",
-                        "Sobrecargos", "Sobrecargo Ejecutivo", "GDL",
-                        "SC-55982", "04 sep 2027", "Descanso", 12800),
-
-                new Empleado("EMP-105", "Fernanda Soto", "fernanda.soto@2torres.mx", "+52 55 4102 8845",
-                        "Operaciones en Tierra", "Supervisora Check-in y Abordaje", "MEX",
-                        "TIA-30291", "30 nov 2027", "Activo", 11200),
-
-                new Empleado("EMP-106", "Ing. Carlos Méndez", "carlos.mendez@2torres.mx", "+52 998 210 4490",
-                        "Mantenimiento", "Técnico Aeronáutico A320", "CUN",
-                        "TMA-11840", "18 jun 2028", "Activo", 19400)
-        );
+    private void cargarPersonalDesdeFirestore() {
+        lblConteoEmpleados.setText("Cargando desde Firestore...");
+        new Thread(() -> {
+            try {
+                List<Empleado> remotos = EmpleadoRepository.obtenerTodos();
+                Platform.runLater(() -> {
+                    listaEmpleados.setAll(remotos);
+                    if (!listaEmpleados.isEmpty()) {
+                        tablaEmpleados.getSelectionModel().selectFirst();
+                    }
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblConteoEmpleados.setText("Error al cargar Firestore"));
+            }
+        }).start();
     }
 
     private void aplicarFiltros() {
@@ -112,7 +102,7 @@ public class EmpleadosController {
                     || e.getPuesto().toLowerCase().contains(filtro);
             return coincideDep && coincideTexto;
         });
-        lblConteoEmpleados.setText(listaFiltrada.size() + " registros");
+        lblConteoEmpleados.setText(listaFiltrada.size() + " registros (Firestore)");
     }
 
     private void mostrarExpediente(Empleado e) {
@@ -162,15 +152,24 @@ public class EmpleadosController {
         empleadoSeleccionado.setEstadoOperativo(cmbEstadoOperativo.getValue());
         empleadoSeleccionado.setSalarioBaseQuincenal(salario);
 
-        tablaEmpleados.refresh();
-        actualizarBadgeEstado(empleadoSeleccionado.getEstadoOperativo());
-        actualizarKpis();
+        new Thread(() -> {
+            try {
+                EmpleadoRepository.guardarOActualizar(empleadoSeleccionado);
+                Platform.runLater(() -> {
+                    tablaEmpleados.refresh();
+                    actualizarBadgeEstado(empleadoSeleccionado.getEstadoOperativo());
+                    actualizarKpis();
 
-        Alert ok = new Alert(Alert.AlertType.INFORMATION);
-        ok.setTitle("Expediente actualizado");
-        ok.setHeaderText("Cambios guardados para " + empleadoSeleccionado.getIdEmpleado());
-        ok.setContentText("Se actualizó la ficha operativa de " + empleadoSeleccionado.getNombre() + ".");
-        ok.showAndWait();
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("Expediente sincronizado en Firestore");
+                    ok.setHeaderText("Cambios guardados para " + empleadoSeleccionado.getIdEmpleado());
+                    ok.setContentText("Se actualizó la ficha operativa de " + empleadoSeleccionado.getNombre() + " en la nube.");
+                    ok.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
@@ -179,18 +178,28 @@ public class EmpleadosController {
         String nuevoEstado = "Baja".equalsIgnoreCase(empleadoSeleccionado.getEstadoOperativo()) ? "Activo" : "Baja";
         empleadoSeleccionado.setEstadoOperativo(nuevoEstado);
         cmbEstadoOperativo.setValue(nuevoEstado);
-        tablaEmpleados.refresh();
-        actualizarBadgeEstado(nuevoEstado);
-        actualizarKpis();
+
+        new Thread(() -> {
+            try {
+                EmpleadoRepository.guardarOActualizar(empleadoSeleccionado);
+                Platform.runLater(() -> {
+                    tablaEmpleados.refresh();
+                    actualizarBadgeEstado(nuevoEstado);
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
     private void abrirDialogoNuevoEmpleado() {
         Dialog<Empleado> dialog = new Dialog<>();
-        dialog.setTitle("Alta de colaborador · Aerolíneas 2Torres");
-        dialog.setHeaderText("Registrar nuevo integrante en plantilla");
+        dialog.setTitle("Alta de colaborador · Firestore");
+        dialog.setHeaderText("Registrar nuevo integrante en plantilla y USUARIOS");
 
-        ButtonType btnCrear = new ButtonType("Registrar empleado", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnCrear = new ButtonType("Guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnCrear, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
@@ -199,7 +208,7 @@ public class EmpleadosController {
         grid.setPadding(new Insets(16));
 
         TextField fNombre = new TextField();
-        fNombre.setPromptText("Ej. P.O. HéctorSalas");
+        fNombre.setPromptText("Ej. P.O. Héctor Salas");
         TextField fCorreo = new TextField();
         fCorreo.setPromptText("hector.salas@2torres.mx");
         TextField fTel = new TextField("+52 55 4102 8899");
@@ -236,11 +245,18 @@ public class EmpleadosController {
             return null;
         });
 
-        dialog.showAndWait().ifPresent(nuevo -> {
-            listaEmpleados.add(0, nuevo);
-            tablaEmpleados.getSelectionModel().select(nuevo);
-            actualizarKpis();
-        });
+        dialog.showAndWait().ifPresent(nuevo -> new Thread(() -> {
+            try {
+                EmpleadoRepository.guardarOActualizar(nuevo);
+                Platform.runLater(() -> {
+                    listaEmpleados.add(0, nuevo);
+                    tablaEmpleados.getSelectionModel().select(nuevo);
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start());
     }
 
     private void actualizarKpis() {
@@ -258,6 +274,6 @@ public class EmpleadosController {
         lblKpiTripulacion.setText(tripulacion + " asignados");
         lblKpiDisponibles.setText(disponibles + " activos");
         lblKpiEnRuta.setText(enRuta + " en rotación");
-        lblConteoEmpleados.setText(listaFiltrada.size() + " registros");
+        lblConteoEmpleados.setText(listaFiltrada.size() + " registros (Firestore)");
     }
 }

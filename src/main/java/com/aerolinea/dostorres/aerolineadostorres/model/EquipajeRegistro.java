@@ -1,18 +1,22 @@
 package com.aerolinea.dostorres.aerolineadostorres.model;
 
 public class EquipajeRegistro {
+    private String idEquipaje;
+    private String idReservacion;
     private String localizador;
     private String pasajero;
     private String vueloNumero;
     private String ruta;
     private String asiento;
     private String puerta;
-    private String estadoCheckIn; // "Pendiente", "Check-in listo"
-    private String codigoEtiqueta; // Ej. "BAG-84920" o "Sin maleta"
+    private String estadoCheckIn;   // "Pendiente", "Check-in listo"
+    private String codigoEtiqueta;  // Ej. "BAG-84920" o "Solo cabina"
     private int piezas;
     private double pesoKg;
     private double cargoExtra;
-    private String estadoRastreo; // "Pendiente", "Documentada en mostrador", "En banda de seguridad", "Cargada en bodega"
+    private String estadoRastreo;   // "Pendiente", "Documentada en mostrador", "En banda de seguridad", "Cargada en bodega", "Entregada en destino"
+
+    public EquipajeRegistro() {}
 
     public EquipajeRegistro(String localizador, String pasajero, String vueloNumero, String ruta,
                             String asiento, String puerta, String estadoCheckIn, String codigoEtiqueta,
@@ -39,6 +43,12 @@ public class EquipajeRegistro {
     public String getCargoFormateado() {
         return cargoExtra <= 0 ? "$0 MXN" : String.format("$%,.0f MXN", cargoExtra);
     }
+
+    public String getIdEquipaje() { return idEquipaje; }
+    public void setIdEquipaje(String idEquipaje) { this.idEquipaje = idEquipaje; }
+
+    public String getIdReservacion() { return idReservacion; }
+    public void setIdReservacion(String idReservacion) { this.idReservacion = idReservacion; }
 
     public String getLocalizador() { return localizador; }
     public void setLocalizador(String localizador) { this.localizador = localizador; }

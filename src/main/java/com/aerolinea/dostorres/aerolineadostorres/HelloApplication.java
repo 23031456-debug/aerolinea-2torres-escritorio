@@ -1,5 +1,6 @@
 package com.aerolinea.dostorres.aerolineadostorres;
 
+import com.aerolinea.dostorres.aerolineadostorres.service.FirebaseService;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -15,6 +16,8 @@ public class HelloApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        FirebaseService.inicializar();
+
         primaryStage = stage;
         primaryStage.setTitle("Aerolíneas 2Torres · Sistema de Gestión");
         primaryStage.setMinWidth(1150);

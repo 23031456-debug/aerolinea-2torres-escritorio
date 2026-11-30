@@ -1,6 +1,7 @@
 package com.aerolinea.dostorres.aerolineadostorres.model;
 
 public class Cliente {
+    private String docId;
     private String id;
     private String nombre;
     private String correo;
@@ -14,6 +15,8 @@ public class Cliente {
     private String numeroSocio;
     private int puntos;
     private String reservasResumen;
+
+    public Cliente() {}
 
     public Cliente(String id, String nombre, String correo, String telefono,
                    String pasaporte, String paisEmisor, String vigenciaPasaporte,
@@ -33,6 +36,9 @@ public class Cliente {
         this.puntos = puntos;
         this.reservasResumen = reservasResumen;
     }
+
+    public String getDocId() { return docId; }
+    public void setDocId(String docId) { this.docId = docId; }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }

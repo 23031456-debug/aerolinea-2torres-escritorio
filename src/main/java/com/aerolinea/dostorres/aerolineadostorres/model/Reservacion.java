@@ -1,23 +1,28 @@
 package com.aerolinea.dostorres.aerolineadostorres.model;
 
 public class Reservacion {
-    private String localizador;
-    private String clienteNombre;
+    private String idReservacion;
+    private String idUsuario;
+    private String idVuelo;
+    private String localizador;      // codigo_reserva
+    private String clienteNombre;    // pasajero_nombre
     private String clienteCorreo;
     private String vueloNumero;
     private String ruta;
     private String fechaVuelo;
     private String horario;
-    private String asiento; // Ej. "12A" o "10A, 10C, 10D"
+    private String asiento;          // Ej. "12A" o "10A, 10C"
     private int totalPasajeros;
-    private String detallePasajeros; // Ej. "2 Adultos, 1 Niño"
-    private String tarifaTipo; // "Económica", "Económica Premium", "Ejecutiva", "Primera"
+    private String detallePasajeros;
+    private String tarifaTipo;       // tarifa_seleccionada
     private double tarifaBase;
     private double impuestos;
     private String metodoPago;
-    private String estadoPago; // "Pagado", "Pendiente", "Reembolso"
-    private String estadoReserva; // "Confirmada", "Cancelada"
+    private String estadoPago;       // "Pagado", "Pendiente", "Reembolso"
+    private String estadoReserva;    // "Confirmada", "Cancelada"
     private String numeroTicket;
+
+    public Reservacion() {}
 
     public Reservacion(String localizador, String clienteNombre, String clienteCorreo,
                        String vueloNumero, String ruta, String fechaVuelo, String horario,
@@ -54,6 +59,15 @@ public class Reservacion {
     public String getVueloResumen() {
         return vueloNumero + " · " + ruta + " (" + totalPasajeros + " pax · " + asiento + ")";
     }
+
+    public String getIdReservacion() { return idReservacion; }
+    public void setIdReservacion(String idReservacion) { this.idReservacion = idReservacion; }
+
+    public String getIdUsuario() { return idUsuario; }
+    public void setIdUsuario(String idUsuario) { this.idUsuario = idUsuario; }
+
+    public String getIdVuelo() { return idVuelo; }
+    public void setIdVuelo(String idVuelo) { this.idVuelo = idVuelo; }
 
     public String getLocalizador() { return localizador; }
     public void setLocalizador(String localizador) { this.localizador = localizador; }

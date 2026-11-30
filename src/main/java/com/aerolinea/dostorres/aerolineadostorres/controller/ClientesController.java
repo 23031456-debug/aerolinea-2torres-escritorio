@@ -1,6 +1,8 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.Cliente;
+import com.aerolinea.dostorres.aerolineadostorres.service.ClienteRepository;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -40,8 +42,6 @@ public class ClientesController {
         cmbPrefAsiento.setItems(FXCollections.observableArrayList("Ventanilla", "Pasillo", "Centro", "Salida de emergencia"));
         cmbPrefAlimento.setItems(FXCollections.observableArrayList("Estándar", "Vegetariana", "Vegana", "Sin gluten", "Kosher"));
 
-        cargarClientesIniciales();
-
         listaFiltrada = new FilteredList<>(listaClientes, p -> true);
         tablaClientes.setItems(listaFiltrada);
 
@@ -60,28 +60,26 @@ public class ClientesController {
             }
         });
 
-        tablaClientes.getSelectionModel().selectFirst();
-        actualizarResumenConteo();
+        cargarClientesDesdeFirestore();
     }
 
-    private void cargarClientesIniciales() {
-        listaClientes.setAll(
-                new Cliente("CL-001", "Valeria Morales", "valeria.morales@email.com", "+52 55 1234 5678",
-                        "G12345678", "México", "12 abr 2030", "Ventanilla", "Vegetariana",
-                        "Plata", "AC-001204", 12480, "A7K9Q2 · Cancún (Pagada) · B4R8N6 · Guadalajara (Cancelada)"),
-
-                new Cliente("CL-002", "Andrés Luna", "andres.luna@email.com", "+52 33 9876 5432",
-                        "G87654321", "México", "19 sep 2029", "Pasillo", "Estándar",
-                        "Esencial", "AC-001389", 2100, "H2L8M4 · Cancún (Pagada)"),
-
-                new Cliente("CL-003", "Sofía Castro", "sofia.castro@email.com", "+52 81 4567 8901",
-                        "N44556677", "México", "03 dic 2028", "Ventanilla", "Sin gluten",
-                        "Sin inscripción", "No inscrita", 0, "J9T3P6 · Cancún (Pagada)"),
-
-                new Cliente("CL-004", "Luis Ortega", "luis.ortega@email.com", "+52 461 234 9988",
-                        "P99887766", "México", "25 ago 2031", "Salida de emergencia", "Estándar",
-                        "Oro", "AC-000912", 22040, "D6N2R8 · Cancún (Pagada) · M1X4P9 · Monterrey (Completada)")
-        );
+    private void cargarClientesDesdeFirestore() {
+        lblResumenConteo.setText("Sincronizando clientes con Firestore...");
+        new Thread(() -> {
+            try {
+                List<Cliente> remotos = ClienteRepository.obtenerTodos();
+                Platform.runLater(() -> {
+                    listaClientes.setAll(remotos);
+                    if (!listaClientes.isEmpty()) {
+                        tablaClientes.getSelectionModel().selectFirst();
+                    }
+                    actualizarResumenConteo();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblResumenConteo.setText("Error al cargar Firestore"));
+            }
+        }).start();
     }
 
     private void mostrarFichaCliente(Cliente c) {
@@ -125,7 +123,7 @@ public class ClientesController {
         long inscritos = listaClientes.stream()
                 .filter(c -> !"Sin inscripción".equalsIgnoreCase(c.getNivelAeraClub()))
                 .count();
-        lblResumenConteo.setText(listaClientes.size() + " clientes · " + inscritos + " miembros Aera Club");
+        lblResumenConteo.setText(listaClientes.size() + " clientes · " + inscritos + " miembros Aera Club (Firestore)");
     }
 
     @FXML
@@ -141,13 +139,21 @@ public class ClientesController {
         clienteSeleccionado.setPreferenciaAsiento(cmbPrefAsiento.getValue());
         clienteSeleccionado.setPreferenciaAlimento(cmbPrefAlimento.getValue());
 
-        tablaClientes.refresh();
-
-        Alert ok = new Alert(Alert.AlertType.INFORMATION);
-        ok.setTitle("Ficha actualizada");
-        ok.setHeaderText("Datos guardados · " + clienteSeleccionado.getId());
-        ok.setContentText("Los datos de contacto, pasaporte y preferencias de " + clienteSeleccionado.getNombre() + " se actualizaron correctamente.");
-        ok.showAndWait();
+        new Thread(() -> {
+            try {
+                ClienteRepository.guardarOActualizar(clienteSeleccionado);
+                Platform.runLater(() -> {
+                    tablaClientes.refresh();
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("Ficha guardada en Firestore");
+                    ok.setHeaderText("Datos actualizados · " + clienteSeleccionado.getId());
+                    ok.setContentText("Los datos de contacto, pasaporte y preferencias de " + clienteSeleccionado.getNombre() + " se guardaron en la nube.");
+                    ok.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
@@ -165,12 +171,22 @@ public class ClientesController {
             if (!"Sin inscripción".equals(nuevoNivel) && "No inscrita".equals(clienteSeleccionado.getNumeroSocio())) {
                 clienteSeleccionado.setNumeroSocio("AC-00" + (1400 + listaClientes.size()));
                 if (clienteSeleccionado.getPuntos() == 0) {
-                    clienteSeleccionado.setPuntos(500); // Bono de bienvenida
+                    clienteSeleccionado.setPuntos(500);
                 }
             }
-            actualizarPanelAeraClub(clienteSeleccionado);
-            actualizarResumenConteo();
-            tablaClientes.refresh();
+
+            new Thread(() -> {
+                try {
+                    ClienteRepository.guardarOActualizar(clienteSeleccionado);
+                    Platform.runLater(() -> {
+                        actualizarPanelAeraClub(clienteSeleccionado);
+                        actualizarResumenConteo();
+                        tablaClientes.refresh();
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }).start();
         });
     }
 
@@ -189,17 +205,26 @@ public class ClientesController {
         if (clienteSeleccionado.getPuntos() >= 20000) clienteSeleccionado.setNivelAeraClub("Oro");
         else if (clienteSeleccionado.getPuntos() >= 10000) clienteSeleccionado.setNivelAeraClub("Plata");
 
-        actualizarPanelAeraClub(clienteSeleccionado);
-        tablaClientes.refresh();
+        new Thread(() -> {
+            try {
+                ClienteRepository.guardarOActualizar(clienteSeleccionado);
+                Platform.runLater(() -> {
+                    actualizarPanelAeraClub(clienteSeleccionado);
+                    tablaClientes.refresh();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
     private void abrirDialogoNuevoCliente() {
         Dialog<Cliente> dialog = new Dialog<>();
-        dialog.setTitle("Registrar nuevo cliente");
-        dialog.setHeaderText("Alta de pasajero · Aerolíneas 2Torres");
+        dialog.setTitle("Registrar nuevo cliente · Firestore");
+        dialog.setHeaderText("Alta de pasajero en USUARIOS · Aerolíneas 2Torres");
 
-        ButtonType btnCrear = new ButtonType("Registrar cliente", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnCrear = new ButtonType("Guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnCrear, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
@@ -249,10 +274,17 @@ public class ClientesController {
             return null;
         });
 
-        dialog.showAndWait().ifPresent(nuevo -> {
-            listaClientes.add(nuevo);
-            actualizarResumenConteo();
-            tablaClientes.getSelectionModel().select(nuevo);
-        });
+        dialog.showAndWait().ifPresent(nuevo -> new Thread(() -> {
+            try {
+                ClienteRepository.guardarOActualizar(nuevo);
+                Platform.runLater(() -> {
+                    listaClientes.add(nuevo);
+                    actualizarResumenConteo();
+                    tablaClientes.getSelectionModel().select(nuevo);
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start());
     }
 }

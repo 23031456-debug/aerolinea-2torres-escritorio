@@ -1,6 +1,8 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioCuenta;
+import com.aerolinea.dostorres.aerolineadostorres.service.UsuarioRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -10,6 +12,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.GridPane;
 
+import java.util.List;
 import java.util.Random;
 
 public class UsuariosController {
@@ -20,7 +23,6 @@ public class UsuariosController {
     @FXML private TableView<UsuarioCuenta> tablaUsuarios;
     @FXML private TableColumn<UsuarioCuenta, String> colId, colNombre, colCorreo, colRol, colEstado;
 
-    // Panel derecho
     @FXML private Label lblDetalleId, lblBadgeEstado, lblUltimoAcceso, lblResumenPermisos;
     @FXML private TextField txtNombre, txtCorreo, txtPerfil;
     @FXML private ComboBox<String> cmbRol;
@@ -42,17 +44,13 @@ public class UsuariosController {
 
         cmbFiltroRol.setItems(FXCollections.observableArrayList("Todos los roles", "ADMIN", "EMPLEADO", "CLIENTE"));
         cmbFiltroRol.setValue("Todos los roles");
-
         cmbRol.setItems(FXCollections.observableArrayList("ADMIN", "EMPLEADO", "CLIENTE"));
-
-        cargarUsuariosIniciales();
 
         listaFiltrada = new FilteredList<>(listaUsuarios, u -> true);
         tablaUsuarios.setItems(listaFiltrada);
 
         txtBuscarUsuario.textProperty().addListener((obs, o, n) -> aplicarFiltros());
         cmbFiltroRol.setOnAction(e -> aplicarFiltros());
-
         cmbRol.setOnAction(e -> actualizarDescripcionPermisos(cmbRol.getValue()));
 
         tablaUsuarios.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
@@ -61,30 +59,26 @@ public class UsuariosController {
             }
         });
 
-        tablaUsuarios.getSelectionModel().selectFirst();
-        actualizarKpis();
+        cargarUsuariosDesdeFirestore();
     }
 
-    private void cargarUsuariosIniciales() {
-        listaUsuarios.setAll(
-                new UsuarioCuenta("USR-01", "Administrador General", "admin@2torres.mx", "ADMIN",
-                        "Dirección de Operaciones", "Activo", "Hoy · 00:05 hrs (Base MEX)", false),
-
-                new UsuarioCuenta("USR-02", "Fernanda Soto", "fernanda.soto@2torres.mx", "EMPLEADO",
-                        "Mostrador y Abordaje", "Activo", "Ayer · 19:40 hrs (Base MEX)", false),
-
-                new UsuarioCuenta("USR-03", "Cap. Alejandro Ríos", "alejandro.rios@2torres.mx", "EMPLEADO",
-                        "Tripulación de Vuelo", "Activo", "27 nov 2026 · 14:15 hrs", false),
-
-                new UsuarioCuenta("USR-04", "Valeria Morales", "valeria.morales@email.com", "CLIENTE",
-                        "Aera Club Plata", "Activo", "28 nov 2026 · 21:10 hrs", false),
-
-                new UsuarioCuenta("USR-05", "Andrés Luna", "andres.luna@email.com", "CLIENTE",
-                        "Aera Club Esencial", "Activo", "25 nov 2026 · 11:30 hrs", false),
-
-                new UsuarioCuenta("USR-06", "Roberto Méndez (Externo)", "roberto.ext@2torres.mx", "EMPLEADO",
-                        "Auditoría Temporal", "Bloqueado", "10 oct 2026 · 09:00 hrs", true)
-        );
+    private void cargarUsuariosDesdeFirestore() {
+        lblConteoUsuarios.setText("Cargando desde Firestore...");
+        new Thread(() -> {
+            try {
+                List<UsuarioCuenta> remotos = UsuarioRepository.obtenerTodos();
+                Platform.runLater(() -> {
+                    listaUsuarios.setAll(remotos);
+                    if (!listaUsuarios.isEmpty()) {
+                        tablaUsuarios.getSelectionModel().selectFirst();
+                    }
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblConteoUsuarios.setText("Error al cargar Firestore"));
+            }
+        }).start();
     }
 
     private void aplicarFiltros() {
@@ -99,7 +93,7 @@ public class UsuariosController {
                     || u.getCorreo().toLowerCase().contains(filtro);
             return coincideRol && coincideTexto;
         });
-        lblConteoUsuarios.setText(listaFiltrada.size() + " usuarios");
+        lblConteoUsuarios.setText(listaFiltrada.size() + " usuarios (Firestore)");
     }
 
     private void mostrarCuenta(UsuarioCuenta u) {
@@ -141,30 +135,46 @@ public class UsuariosController {
         usuarioSeleccionado.setDepartamentoPerfil(txtPerfil.getText().trim());
         usuarioSeleccionado.setRequiereCambioPassword(chkForzarCambio.isSelected());
 
-        tablaUsuarios.refresh();
-        actualizarKpis();
-
-        Alert ok = new Alert(Alert.AlertType.INFORMATION);
-        ok.setTitle("Permisos actualizados");
-        ok.setHeaderText("Cuenta " + usuarioSeleccionado.getIdUsuario() + " actualizada");
-        ok.setContentText("Se guardaron los permisos para " + usuarioSeleccionado.getNombre()
-                + " con rol " + usuarioSeleccionado.getRol() + ".");
-        ok.showAndWait();
+        new Thread(() -> {
+            try {
+                UsuarioRepository.guardarOActualizar(usuarioSeleccionado);
+                Platform.runLater(() -> {
+                    tablaUsuarios.refresh();
+                    actualizarKpis();
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("Permisos actualizados en Firestore");
+                    ok.setHeaderText("Cuenta " + usuarioSeleccionado.getIdUsuario() + " sincronizada");
+                    ok.setContentText("Cambios guardados en la nube para " + usuarioSeleccionado.getNombre() + ".");
+                    ok.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
     private void restablecerPassword() {
         if (usuarioSeleccionado == null) return;
         String claveTemp = "2Torres#" + (1000 + new Random().nextInt(9000));
+        usuarioSeleccionado.setPassword(claveTemp);
         usuarioSeleccionado.setRequiereCambioPassword(true);
         chkForzarCambio.setSelected(true);
 
-        Alert info = new Alert(Alert.AlertType.INFORMATION);
-        info.setTitle("Contraseña temporal generada");
-        info.setHeaderText("Restablecimiento para " + usuarioSeleccionado.getCorreo());
-        info.setContentText("Clave temporal asignada: " + claveTemp
-                + "\nEl sistema solicitará definir una contraseña nueva en el próximo inicio de sesión.");
-        info.showAndWait();
+        new Thread(() -> {
+            try {
+                UsuarioRepository.guardarOActualizar(usuarioSeleccionado);
+                Platform.runLater(() -> {
+                    Alert info = new Alert(Alert.AlertType.INFORMATION);
+                    info.setTitle("Contraseña actualizada en Firestore");
+                    info.setHeaderText("Restablecimiento para " + usuarioSeleccionado.getCorreo());
+                    info.setContentText("Nueva clave guardada en Firebase: " + claveTemp);
+                    info.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
@@ -181,18 +191,28 @@ public class UsuariosController {
 
         String nuevoEstado = "Bloqueado".equalsIgnoreCase(usuarioSeleccionado.getEstadoCuenta()) ? "Activo" : "Bloqueado";
         usuarioSeleccionado.setEstadoCuenta(nuevoEstado);
-        tablaUsuarios.refresh();
-        actualizarEstadoVisual(nuevoEstado);
-        actualizarKpis();
+
+        new Thread(() -> {
+            try {
+                UsuarioRepository.guardarOActualizar(usuarioSeleccionado);
+                Platform.runLater(() -> {
+                    tablaUsuarios.refresh();
+                    actualizarEstadoVisual(nuevoEstado);
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     @FXML
     private void abrirDialogoNuevoUsuario() {
         Dialog<UsuarioCuenta> dialog = new Dialog<>();
-        dialog.setTitle("Nueva cuenta de acceso · Aerolíneas 2Torres");
-        dialog.setHeaderText("Crear credencial de inicio de sesión");
+        dialog.setTitle("Nueva cuenta de acceso · Firestore");
+        dialog.setHeaderText("Crear credencial en colección USUARIOS");
 
-        ButtonType btnCrear = new ButtonType("Crear cuenta", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnCrear = new ButtonType("Guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnCrear, ButtonType.CANCEL);
 
         GridPane grid = new GridPane();
@@ -204,31 +224,42 @@ public class UsuariosController {
         fNombre.setPromptText("Ej. Laura Jiménez");
         TextField fCorreo = new TextField();
         fCorreo.setPromptText("laura.jimenez@2torres.mx");
+        PasswordField fPass = new PasswordField();
+        fPass.setPromptText("Contraseña inicial");
         ComboBox<String> fRol = new ComboBox<>(FXCollections.observableArrayList("ADMIN", "EMPLEADO", "CLIENTE"));
         fRol.setValue("EMPLEADO");
         TextField fPerfil = new TextField("Mostrador Base GDL");
 
         grid.addRow(0, new Label("Nombre completo:"), fNombre);
         grid.addRow(1, new Label("Correo electrónico:"), fCorreo);
-        grid.addRow(2, new Label("Rol de acceso:"), fRol);
-        grid.addRow(3, new Label("Departamento / Perfil:"), fPerfil);
+        grid.addRow(2, new Label("Contraseña:"), fPass);
+        grid.addRow(3, new Label("Rol de acceso:"), fRol);
+        grid.addRow(4, new Label("Departamento / Perfil:"), fPerfil);
 
         dialog.getDialogPane().setContent(grid);
 
         dialog.setResultConverter(btn -> {
             if (btn == btnCrear && !fNombre.getText().isBlank() && !fCorreo.getText().isBlank()) {
-                String nuevoId = String.format("USR-%02d", listaUsuarios.size() + 1);
-                return new UsuarioCuenta(nuevoId, fNombre.getText().trim(), fCorreo.getText().trim(),
-                        fRol.getValue(), fPerfil.getText().trim(), "Activo", "Sin accesos previos", true);
+                UsuarioCuenta nueva = new UsuarioCuenta(null, fNombre.getText().trim(), fCorreo.getText().trim(),
+                        fRol.getValue(), fPerfil.getText().trim(), "Activo", "Sin accesos previos", false);
+                nueva.setPassword(fPass.getText().isBlank() ? "123456" : fPass.getText());
+                return nueva;
             }
             return null;
         });
 
-        dialog.showAndWait().ifPresent(nuevo -> {
-            listaUsuarios.add(0, nuevo);
-            tablaUsuarios.getSelectionModel().select(nuevo);
-            actualizarKpis();
-        });
+        dialog.showAndWait().ifPresent(nuevo -> new Thread(() -> {
+            try {
+                UsuarioRepository.guardarOActualizar(nuevo);
+                Platform.runLater(() -> {
+                    listaUsuarios.add(0, nuevo);
+                    tablaUsuarios.getSelectionModel().select(nuevo);
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start());
     }
 
     private void actualizarKpis() {
@@ -241,6 +272,6 @@ public class UsuariosController {
         lblKpiActivas.setText(activas + " activas");
         lblKpiAdmins.setText(admins + " ADMIN");
         lblKpiBloqueadas.setText(bloqueadas + (bloqueadas == 1 ? " bloqueada" : " bloqueadas"));
-        lblConteoUsuarios.setText(listaFiltrada.size() + " usuarios");
+        lblConteoUsuarios.setText(listaFiltrada.size() + " usuarios (Firestore)");
     }
 }

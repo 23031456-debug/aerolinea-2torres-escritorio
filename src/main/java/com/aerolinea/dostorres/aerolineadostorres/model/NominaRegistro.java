@@ -1,6 +1,7 @@
 package com.aerolinea.dostorres.aerolineadostorres.model;
 
 public class NominaRegistro {
+    private String docId;
     private String idRecibo;
     private String idEmpleado;
     private String empleadoNombre;
@@ -11,6 +12,8 @@ public class NominaRegistro {
     private double tarifaHoraExtra;
     private double bonoOperativo;
     private String estadoPago; // "Pendiente", "Timbrado / Pagado"
+
+    public NominaRegistro() {}
 
     public NominaRegistro(String idRecibo, String idEmpleado, String empleadoNombre, String puesto,
                           String periodo, double salarioBase, int horasExtra, double tarifaHoraExtra,
@@ -55,6 +58,9 @@ public class NominaRegistro {
     public String getPercepcionesFormateado() { return String.format("$%,.0f MXN", getTotalPercepciones()); }
     public String getDeduccionesFormateado() { return String.format("-$%,.0f MXN", getTotalDeducciones()); }
     public String getNetoFormateado() { return String.format("$%,.0f MXN", getNetoPagar()); }
+
+    public String getDocId() { return docId; }
+    public void setDocId(String docId) { this.docId = docId; }
 
     public String getIdRecibo() { return idRecibo; }
     public void setIdRecibo(String idRecibo) { this.idRecibo = idRecibo; }

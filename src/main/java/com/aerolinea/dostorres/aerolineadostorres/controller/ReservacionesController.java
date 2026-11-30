@@ -1,7 +1,13 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.Reservacion;
+import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioCuenta;
 import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioSesion;
+import com.aerolinea.dostorres.aerolineadostorres.model.Vuelo;
+import com.aerolinea.dostorres.aerolineadostorres.service.ReservacionRepository;
+import com.aerolinea.dostorres.aerolineadostorres.service.UsuarioRepository;
+import com.aerolinea.dostorres.aerolineadostorres.service.VueloRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -29,20 +35,10 @@ public class ReservacionesController {
     @FXML private Button btnVerTicket, btnCambiarAsiento, btnReenviarCorreo, btnCancelarReserva;
 
     private final ObservableList<Reservacion> listaReservas = FXCollections.observableArrayList();
+    private final List<Vuelo> vuelosFirestore = new ArrayList<>();
+    private final List<UsuarioCuenta> usuariosFirestore = new ArrayList<>();
     private FilteredList<Reservacion> listaFiltrada;
     private Reservacion reservaSeleccionada;
-
-    private record VueloCatalogo(String numero, String aeronave, String origen, String destino,
-                                 LocalDate fecha, String salida, String llegada, String duracion, double precioEconomica) {}
-
-    private final List<VueloCatalogo> catalogoVuelos = List.of(
-            new VueloCatalogo("AE 204", "Airbus A320", "MEX · Ciudad de México", "CUN · Cancún", LocalDate.of(2026, 11, 18), "10:30", "13:45", "135 min · Directo", 1850),
-            new VueloCatalogo("AE 208", "Airbus A320neo", "MEX · Ciudad de México", "CUN · Cancún", LocalDate.of(2026, 11, 18), "13:45", "17:00", "135 min · Directo", 2150),
-            new VueloCatalogo("AE 318", "Boeing 737 MAX 8", "MEX · Ciudad de México", "MTY · Monterrey", LocalDate.of(2026, 11, 18), "10:00", "11:40", "100 min · Directo", 1690),
-            new VueloCatalogo("AE 410", "Airbus A320", "MEX · Ciudad de México", "MID · Mérida", LocalDate.of(2026, 11, 18), "08:50", "10:45", "115 min · Directo", 1790),
-            new VueloCatalogo("AE 101", "Airbus A320neo", "GDL · Guadalajara", "MEX · Ciudad de México", LocalDate.of(2026, 11, 18), "07:20", "08:40", "80 min · Directo", 1450),
-            new VueloCatalogo("AE 512", "Boeing 737 MAX 8", "GDL · Guadalajara", "TIJ · Tijuana", LocalDate.of(2026, 11, 18), "15:10", "18:05", "175 min · Directo", 2100)
-    );
 
     @FXML
     public void initialize() {
@@ -53,12 +49,11 @@ public class ReservacionesController {
         colEstadoPago.setCellValueFactory(new PropertyValueFactory<>("estadoPago"));
         tablaReservas.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        cargarReservasIniciales();
-
         UsuarioSesion sesion = UsuarioSesion.getActual();
         listaFiltrada = new FilteredList<>(listaReservas, r -> {
             if (sesion != null && "CLIENTE".equals(sesion.getRol())) {
-                return r.getClienteNombre().equalsIgnoreCase(sesion.getNombre());
+                return r.getClienteCorreo().equalsIgnoreCase(sesion.getCorreo())
+                        || r.getClienteNombre().equalsIgnoreCase(sesion.getNombre());
             }
             return true;
         });
@@ -68,6 +63,7 @@ public class ReservacionesController {
             String filtro = newVal == null ? "" : newVal.trim().toLowerCase();
             listaFiltrada.setPredicate(r -> {
                 boolean permitidoPorRol = sesion == null || !"CLIENTE".equals(sesion.getRol())
+                        || r.getClienteCorreo().equalsIgnoreCase(sesion.getCorreo())
                         || r.getClienteNombre().equalsIgnoreCase(sesion.getNombre());
                 if (!permitidoPorRol) return false;
 
@@ -86,32 +82,35 @@ public class ReservacionesController {
             }
         });
 
-        tablaReservas.getSelectionModel().selectFirst();
-        actualizarConteo();
+        cargarDatosDesdeFirestore();
     }
 
-    private void cargarReservasIniciales() {
-        listaReservas.setAll(
-                new Reservacion("A7K9Q2", "Valeria Morales", "valeria.morales@email.com",
-                        "AE 204", "MEX → CUN", "18 nov 2026", "10:30 → 13:45",
-                        "5A", 1, "1 Adulto", "Económica", 2150, 700,
-                        "Tarjeta ···· 4242", "Pagado", "Confirmada", "240-0000184726"),
+    private void cargarDatosDesdeFirestore() {
+        lblConteoReservas.setText("Sincronizando con Firestore...");
+        new Thread(() -> {
+            try {
+                List<Reservacion> remReservas = ReservacionRepository.obtenerTodas();
+                List<Vuelo> remVuelos = VueloRepository.obtenerTodos();
+                List<UsuarioCuenta> remUsuarios = UsuarioRepository.obtenerTodos();
 
-                new Reservacion("H2L8M4", "Andrés Luna", "andres.luna@email.com",
-                        "AE 204", "MEX → CUN", "18 nov 2026", "10:30 → 13:45",
-                        "4C, 4D", 2, "2 Adultos", "Económica Premium", 5200, 1400,
-                        "PayPal", "Pagado", "Confirmada", "240-0000184727"),
+                Platform.runLater(() -> {
+                    vuelosFirestore.clear();
+                    vuelosFirestore.addAll(remVuelos);
 
-                new Reservacion("J9T3P6", "Sofía Castro", "sofia.castro@email.com",
-                        "AE 204", "MEX → CUN", "18 nov 2026", "10:30 → 13:45",
-                        "3B", 1, "1 Adulto", "Ejecutiva", 3950, 750,
-                        "Transferencia", "Pagado", "Confirmada", "240-0000184728"),
+                    usuariosFirestore.clear();
+                    usuariosFirestore.addAll(remUsuarios);
 
-                new Reservacion("B4R8N6", "Valeria Morales", "valeria.morales@email.com",
-                        "AE 116", "MEX → GDL", "22 nov 2026", "10:00 → 11:20",
-                        "6A", 1, "1 Adulto", "Económica", 2500, 700,
-                        "Tarjeta ···· 4242", "Reembolso", "Cancelada", "240-0000184710")
-        );
+                    listaReservas.setAll(remReservas);
+                    if (!listaFiltrada.isEmpty()) {
+                        tablaReservas.getSelectionModel().selectFirst();
+                    }
+                    actualizarConteo();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblConteoReservas.setText("Error al cargar Firestore"));
+            }
+        }).start();
     }
 
     private void mostrarDetalleReserva(Reservacion r) {
@@ -123,7 +122,7 @@ public class ReservacionesController {
         lblDetallePasajeroAsiento.setText(r.getClienteNombre() + " (" + r.getDetallePasajeros() + ") · Asiento(s) " + r.getAsiento());
         lblDetalleTarifaTotal.setText("Cabina " + r.getTarifaTipo() + " · " + r.getTotalFormateado() + " (" + r.getMetodoPago() + ")");
         lblBannerCorreo.setText("Itinerario enviado a " + r.getClienteCorreo()
-                + ". Cada reserva genera un correo automático con su localizador y datos del viaje.");
+                + ". Sincronizado en tiempo real con Firebase Firestore.");
 
         boolean cancelada = "Cancelada".equalsIgnoreCase(r.getEstadoReserva());
         lblBadgeReserva.setText(r.getEstadoReserva());
@@ -135,41 +134,47 @@ public class ReservacionesController {
     }
 
     private void actualizarConteo() {
-        lblConteoReservas.setText(listaFiltrada.size() + " reservaciones mostradas");
+        lblConteoReservas.setText(listaFiltrada.size() + " reservaciones (Firestore)");
     }
 
-    // Solo bloquea asientos realmente vendidos en reservas confirmadas de ese vuelo + 2 de muestra
-    private Set<String> obtenerAsientosOcupados(String vueloNumero, String localizadorExcluir) {
-        Set<String> ocupados = new HashSet<>(Set.of("1A", "3C"));
+    private Set<String> obtenerAsientosOcupados(Vuelo vuelo, String localizadorExcluir) {
+        Set<String> ocupados = new HashSet<>();
+        if (vuelo != null && vuelo.getAsientosOcupados() != null) {
+            ocupados.addAll(vuelo.getAsientosOcupados());
+        }
+        String numVuelo = vuelo != null ? vuelo.getNumeroVuelo() : "";
         for (Reservacion r : listaReservas) {
             if ("Confirmada".equalsIgnoreCase(r.getEstadoReserva())
-                    && r.getVueloNumero().equalsIgnoreCase(vueloNumero)
+                    && r.getVueloNumero().equalsIgnoreCase(numVuelo)
                     && (localizadorExcluir == null || !r.getLocalizador().equalsIgnoreCase(localizadorExcluir))) {
                 for (String seat : r.getAsiento().split(",")) {
-                    ocupados.add(seat.trim());
+                    if (!seat.isBlank()) ocupados.add(seat.trim());
+                }
+            }
+        }
+        // Si estamos editando una reserva, liberar visualmente sus propios asientos actuales
+        if (localizadorExcluir != null) {
+            for (Reservacion r : listaReservas) {
+                if (r.getLocalizador().equalsIgnoreCase(localizadorExcluir)) {
+                    for (String seat : r.getAsiento().split(",")) {
+                        ocupados.remove(seat.trim());
+                    }
                 }
             }
         }
         return ocupados;
     }
 
-    /**
-     * Mapa de cabina interactivo (estilo captura 4) con:
-     * - Divisiones por cabina (Primera, Ejecutiva, Económica Premium, Económica)
-     * - Selección libre y deselección con clic directo o desde chips con [X]
-     * - Permite volver a elegir cualquier asiento previamente desmarcado sin bloquearlo
-     */
     private VBox construirMapaCabinaInteractivo(Set<String> ocupados, Set<String> elegidos, int maxAsientos, FlowPane chipsContainer, Label lblContador) {
         VBox wrapper = new VBox(12);
         wrapper.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #D6E2DC; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 16;");
 
-        // Leyenda superior (Disponible / Seleccionado / Ocupado)
         HBox leyenda = new HBox(18);
         leyenda.setAlignment(Pos.CENTER);
         leyenda.getChildren().addAll(
                 crearItemLeyenda("#FFFFFF", "#143D2B", "Disponible"),
                 crearItemLeyenda("#143D2B", "#143D2B", "Seleccionado"),
-                crearItemLeyenda("#E5E9E7", "#BCC6C1", "Ocupado (otro pasajero)")
+                crearItemLeyenda("#E5E9E7", "#BCC6C1", "Ocupado (Firestore)")
         );
 
         Map<String, Button> mapaBotones = new LinkedHashMap<>();
@@ -181,7 +186,6 @@ public class ReservacionesController {
             Collections.sort(ordenados);
             lblContador.setText("Asientos seleccionados (" + ordenados.size() + " de " + maxAsientos + "):");
 
-            // Actualizar chips removibles tipo [ 4C ✕ ]
             chipsContainer.getChildren().clear();
             if (ordenados.isEmpty()) {
                 Label vacio = new Label("Haz clic en cualquier asiento disponible para elegirlo");
@@ -193,11 +197,9 @@ public class ReservacionesController {
                     chip.setStyle("-fx-background-color: #143D2B; -fx-text-fill: #FFFFFF; -fx-font-weight: bold; -fx-font-size: 12px; -fx-padding: 6 12 6 12; -fx-background-radius: 16; -fx-cursor: hand;");
                     chip.setOnAction(ev -> {
                         elegidos.remove(seat);
-                        // Repintar todo
                         for (Map.Entry<String, Button> entry : mapaBotones.entrySet()) {
                             aplicarEstiloAsiento(entry.getValue(), entry.getKey(), elegidos.contains(entry.getKey()));
                         }
-                        // Llamar recursivamente vía actualización visual
                         chipsContainer.getChildren().remove(chip);
                         lblContador.setText("Asientos seleccionados (" + elegidos.size() + " de " + maxAsientos + "):");
                     });
@@ -205,7 +207,6 @@ public class ReservacionesController {
                 }
             }
 
-            // Actualizar colores de todos los botones del mapa
             for (Map.Entry<String, Button> entry : mapaBotones.entrySet()) {
                 aplicarEstiloAsiento(entry.getValue(), entry.getKey(), elegidos.contains(entry.getKey()));
             }
@@ -213,7 +214,6 @@ public class ReservacionesController {
 
         String[] cols = {"A", "B", "C", "D"};
         for (int fila = 1; fila <= 6; fila++) {
-            // Etiqueta separadora de cabina igual que en captura 4
             if (fila == 1) filasBox.getChildren().add(crearBadgeCabina("Cabina Primera", "#EDE6FA", "#5B2C91"));
             if (fila == 3) filasBox.getChildren().add(crearBadgeCabina("Cabina Ejecutiva", "#E3EEF9", "#1A528A"));
             if (fila == 4) filasBox.getChildren().add(crearBadgeCabina("Cabina Económica Premium", "#E3F3EA", "#1E563B"));
@@ -245,10 +245,8 @@ public class ReservacionesController {
 
                     btnSeat.setOnAction(ev -> {
                         if (elegidos.contains(codigo)) {
-                            // Deseleccionar libremente: vuelve a disponible y se puede volver a elegir después
                             elegidos.remove(codigo);
                         } else {
-                            // Si ya eligió el máximo, libera el más antiguo automáticamente para no trabar al usuario
                             if (elegidos.size() >= maxAsientos) {
                                 String primero = elegidos.iterator().next();
                                 elegidos.remove(primero);
@@ -302,10 +300,10 @@ public class ReservacionesController {
         Reservacion r = reservaSeleccionada;
 
         Dialog<String> dialog = new Dialog<>();
-        dialog.setTitle("Cambiar asiento(s) · Cabina");
+        dialog.setTitle("Cambiar asiento(s) · Firestore");
         dialog.setHeaderText("Reservación " + r.getLocalizador() + " · " + r.getClienteNombre() + " (" + r.getTotalPasajeros() + " pasajero(s))");
 
-        ButtonType btnGuardarAsiento = new ButtonType("Confirmar nuevos asientos", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnGuardarAsiento = new ButtonType("Guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnGuardarAsiento, ButtonType.CANCEL);
 
         VBox box = new VBox(14);
@@ -321,7 +319,11 @@ public class ReservacionesController {
         lblContador.setStyle("-fx-font-weight: bold; -fx-text-fill: #143D2B;");
         FlowPane chipsPane = new FlowPane(8, 8);
 
-        Set<String> ocupados = obtenerAsientosOcupados(r.getVueloNumero(), r.getLocalizador());
+        Vuelo vueloAsociado = vuelosFirestore.stream()
+                .filter(v -> v.getNumeroVuelo().equalsIgnoreCase(r.getVueloNumero()))
+                .findFirst().orElse(null);
+
+        Set<String> ocupados = obtenerAsientosOcupados(vueloAsociado, r.getLocalizador());
         VBox mapa = construirMapaCabinaInteractivo(ocupados, elegidos, r.getTotalPasajeros(), chipsPane, lblContador);
 
         box.getChildren().addAll(lblContador, chipsPane, mapa);
@@ -337,19 +339,44 @@ public class ReservacionesController {
         });
 
         dialog.showAndWait().ifPresent(asientosFinales -> {
-            r.setAsiento(asientosFinales);
-            tablaReservas.refresh();
-            mostrarDetalleReserva(r);
+            String anteriores = r.getAsiento();
+            new Thread(() -> {
+                try {
+                    ReservacionRepository.actualizarAsientos(r, anteriores, asientosFinales);
+                    List<Vuelo> vuelosAct = VueloRepository.obtenerTodos();
+                    Platform.runLater(() -> {
+                        vuelosFirestore.clear();
+                        vuelosFirestore.addAll(vuelosAct);
+                        tablaReservas.refresh();
+                        mostrarDetalleReserva(r);
+                    });
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }).start();
         });
     }
 
     @FXML
     private void abrirAsistenteNuevaReserva() {
-        Dialog<Reservacion> dialog = new Dialog<>();
-        dialog.setTitle("Nueva reservación · Buscador de vuelos y cabina");
-        dialog.setHeaderText("Busca ruta, define pasajeros y cabina, selecciona asientos y confirma el pago");
+        List<Vuelo> vuelosDisponibles = vuelosFirestore.stream()
+                .filter(v -> !"Cancelado".equalsIgnoreCase(v.getEstado()))
+                .toList();
 
-        ButtonType btnConfirmarPago = new ButtonType("Confirmar y emitir ticket", ButtonBar.ButtonData.OK_DONE);
+        if (vuelosDisponibles.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Sin vuelos activos");
+            alert.setHeaderText("No hay vuelos disponibles en Firestore");
+            alert.setContentText("Crea primero un horario de vuelo activo en el módulo Vuelos.");
+            alert.showAndWait();
+            return;
+        }
+
+        Dialog<Reservacion> dialog = new Dialog<>();
+        dialog.setTitle("Nueva reservación · Sincronizada con Firestore");
+        dialog.setHeaderText("Selecciona vuelo real, pasajeros, cabina y asientos disponibles");
+
+        ButtonType btnConfirmarPago = new ButtonType("Confirmar y guardar en Firestore", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnConfirmarPago, ButtonType.CANCEL);
 
         ScrollPane scroll = new ScrollPane();
@@ -361,43 +388,40 @@ public class ReservacionesController {
         root.setPadding(new Insets(16));
         scroll.setContent(root);
 
-        // ===== 1. BARRA DE BÚSQUEDA DE VUELOS =====
         VBox searchCard = new VBox(12);
         searchCard.setStyle("-fx-background-color: #143D2B; -fx-background-radius: 14; -fx-padding: 16;");
 
-        Label lblSearchTitle = new Label("Reserva vuelos con Aerolíneas 2Torres");
+        Label lblSearchTitle = new Label("Reserva vuelos en tiempo real · Aerolíneas 2Torres");
         lblSearchTitle.setStyle("-fx-text-fill: #FFFFFF; -fx-font-size: 16px; -fx-font-weight: bold;");
 
         HBox filtersRow = new HBox(10);
         filtersRow.setAlignment(Pos.CENTER_LEFT);
 
-        ComboBox<String> cmbOrigen = new ComboBox<>(FXCollections.observableArrayList(
-                "Todos los orígenes", "MEX · Ciudad de México", "GDL · Guadalajara"
-        ));
-        cmbOrigen.setValue("MEX · Ciudad de México");
-        cmbOrigen.setPrefWidth(205);
+        Set<String> origenesUnicos = new LinkedHashSet<>();
+        origenesUnicos.add("Todos los orígenes");
+        Set<String> destinosUnicos = new LinkedHashSet<>();
+        destinosUnicos.add("Todos los destinos");
+        for (Vuelo v : vuelosDisponibles) {
+            origenesUnicos.add(v.getOrigenCodigo() + " · " + v.getOrigenCiudad());
+            destinosUnicos.add(v.getDestinoCodigo() + " · " + v.getDestinoCiudad());
+        }
 
-        Button btnSwap = new Button("⇄");
-        btnSwap.getStyleClass().add("btn-mini-green");
+        ComboBox<String> cmbOrigen = new ComboBox<>(FXCollections.observableArrayList(origenesUnicos));
+        cmbOrigen.setValue("Todos los orígenes");
+        cmbOrigen.setPrefWidth(210);
 
-        ComboBox<String> cmbDestino = new ComboBox<>(FXCollections.observableArrayList(
-                "Todos los destinos", "CUN · Cancún", "MTY · Monterrey", "MID · Mérida", "MEX · Ciudad de México", "TIJ · Tijuana"
-        ));
-        cmbDestino.setValue("CUN · Cancún");
-        cmbDestino.setPrefWidth(195);
-
-        DatePicker dpFecha = new DatePicker(LocalDate.of(2026, 11, 18));
-        dpFecha.setPrefWidth(145);
+        ComboBox<String> cmbDestino = new ComboBox<>(FXCollections.observableArrayList(destinosUnicos));
+        cmbDestino.setValue("Todos los destinos");
+        cmbDestino.setPrefWidth(210);
 
         ComboBox<String> cmbCabina = new ComboBox<>(FXCollections.observableArrayList(
                 "Económica", "Económica Premium", "Ejecutiva", "Primera"
         ));
         cmbCabina.setValue("Económica");
-        cmbCabina.setPrefWidth(185);
+        cmbCabina.setPrefWidth(195);
 
-        filtersRow.getChildren().addAll(cmbOrigen, btnSwap, cmbDestino, dpFecha, cmbCabina);
+        filtersRow.getChildren().addAll(cmbOrigen, cmbDestino, cmbCabina);
 
-        // ===== 2. SELECTOR DE PASAJEROS =====
         HBox paxBar = new HBox(20);
         paxBar.setAlignment(Pos.CENTER_LEFT);
         paxBar.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 10; -fx-padding: 10 14 10 14;");
@@ -426,14 +450,12 @@ public class ReservacionesController {
 
         searchCard.getChildren().addAll(lblSearchTitle, filtersRow, paxBar);
 
-        // ===== 3. LISTA DE VUELOS FILTRADOS =====
-        Label lblResultadosHeader = new Label("Vuelos disponibles");
+        Label lblResultadosHeader = new Label("Vuelos disponibles en Firestore");
         lblResultadosHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #143D2B;");
 
         VBox listaVuelosBox = new VBox(10);
-        final VueloCatalogo[] vueloElegido = {catalogoVuelos.get(0)};
+        final Vuelo[] vueloElegido = {vuelosDisponibles.get(0)};
 
-        // ===== 4. MAPA DE ASIENTOS Y RESUMEN DE SELECCIÓN (LADO A LADO COMO CAPTURA 4) =====
         HBox seccionAsientosYResumen = new HBox(18);
         seccionAsientosYResumen.setAlignment(Pos.TOP_LEFT);
 
@@ -473,12 +495,11 @@ public class ReservacionesController {
                 for (String s : asientosElegidos) ultimo = s;
                 asientosElegidos.remove(ultimo);
             }
-            Set<String> ocupados = obtenerAsientosOcupados(vueloElegido[0].numero(), null);
+            Set<String> ocupados = obtenerAsientosOcupados(vueloElegido[0], null);
             VBox mapa = construirMapaCabinaInteractivo(ocupados, asientosElegidos, totalConAsiento, chipsAsientosPane, lblContadorAsientos);
             mapaWrapper.getChildren().add(mapa);
         };
 
-        // Usamos un arreglo de 1 elemento para permitir referencia mutua limpia dentro de la lambda
         refrescarTodo[0] = () -> {
             listaVuelosBox.getChildren().clear();
             int totalPax = adultos[0] + ninos[0] + bebes[0];
@@ -493,16 +514,17 @@ public class ReservacionesController {
 
             lblResumenGrupo.setText(totalPax + (totalPax == 1 ? " Pasajero" : " Pasajeros") + " · Cabina " + cabina);
 
-            List<VueloCatalogo> filtrados = catalogoVuelos.stream()
-                    .filter(v -> cmbOrigen.getValue().startsWith("Todos") || v.origen().equals(cmbOrigen.getValue()))
-                    .filter(v -> cmbDestino.getValue().startsWith("Todos") || v.destino().equals(cmbDestino.getValue()))
-                    .filter(v -> dpFecha.getValue() == null || v.fecha().equals(dpFecha.getValue()))
+            List<Vuelo> filtrados = vuelosDisponibles.stream()
+                    .filter(v -> cmbOrigen.getValue().startsWith("Todos")
+                            || (v.getOrigenCodigo() + " · " + v.getOrigenCiudad()).equals(cmbOrigen.getValue()))
+                    .filter(v -> cmbDestino.getValue().startsWith("Todos")
+                            || (v.getDestinoCodigo() + " · " + v.getDestinoCiudad()).equals(cmbDestino.getValue()))
                     .toList();
 
-            lblResultadosHeader.setText("Vuelos disponibles (" + filtrados.size() + ") · Total para " + paxConAsiento + " asiento(s) · Cabina " + cabina);
+            lblResultadosHeader.setText("Vuelos disponibles (" + filtrados.size() + ") · Cabina " + cabina);
 
             if (filtrados.isEmpty()) {
-                Label vacio = new Label("No hay vuelos para esa ruta o fecha. Prueba cambiando origen/destino o selecciona 'Todos'.");
+                Label vacio = new Label("No hay vuelos para esa combinación de origen y destino.");
                 vacio.getStyleClass().add("muted-text");
                 listaVuelosBox.getChildren().add(vacio);
                 return;
@@ -512,27 +534,33 @@ public class ReservacionesController {
                 vueloElegido[0] = filtrados.get(0);
             }
 
-            for (VueloCatalogo v : filtrados) {
-                boolean esSeleccionado = v.numero().equals(vueloElegido[0].numero());
+            for (Vuelo v : filtrados) {
+                boolean esSeleccionado = Objects.equals(v.getIdVuelo(), vueloElegido[0].getIdVuelo());
                 HBox card = new HBox(16);
                 card.setAlignment(Pos.CENTER_LEFT);
                 card.setStyle(esSeleccionado
                         ? "-fx-background-color: #E7F3EC; -fx-border-color: #143D2B; -fx-border-width: 2; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 14;"
                         : "-fx-background-color: #FFFFFF; -fx-border-color: #D6E2DC; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 14;");
 
+                double precioBaseVuelo = 1650.0;
+                if (v.getTarifas() != null && v.getTarifas().get("basica") instanceof Number num) {
+                    precioBaseVuelo = num.doubleValue();
+                }
+
                 VBox colIzq = new VBox(4);
-                Label lblTop = new Label("Vuelo " + v.numero() + " · " + v.aeronave() + "   |   " + v.duracion());
+                String aeroTxt = v.getAeronave() != null ? v.getAeronave() : "Aeronave por asignar";
+                Label lblTop = new Label("Vuelo " + v.getNumeroVuelo() + " · " + aeroTxt + "   |   Fecha: " + v.getFecha());
                 lblTop.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #1E563B;");
-                Label lblRutaHora = new Label(v.origen().substring(0, 3) + "  " + v.salida() + "  ────✈────  " + v.llegada() + "  " + v.destino().substring(0, 3));
+                Label lblRutaHora = new Label(v.getOrigenCodigo() + "  " + v.getHoraSalida() + "  ────✈────  " + v.getHoraLlegada() + "  " + v.getDestinoCodigo());
                 lblRutaHora.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #143D2B;");
-                Label lblCiudades = new Label(v.origen() + "  →  " + v.destino());
+                Label lblCiudades = new Label(v.getOrigenCiudad() + "  →  " + v.getDestinoCiudad());
                 lblCiudades.getStyleClass().add("muted-text");
                 colIzq.getChildren().addAll(lblTop, lblRutaHora, lblCiudades);
 
                 Region spacer = new Region();
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
-                double precioTotalGrupo = Math.round(v.precioEconomica() * factorCabina * paxConAsiento);
+                double precioTotalGrupo = Math.round(precioBaseVuelo * factorCabina * paxConAsiento);
                 VBox colDer = new VBox(6);
                 colDer.setAlignment(Pos.CENTER_RIGHT);
                 Label lblCabinaTag = new Label("Cabina " + cabina);
@@ -545,7 +573,7 @@ public class ReservacionesController {
                 btnElegir.setOnAction(ev -> {
                     vueloElegido[0] = v;
                     asientosElegidos.clear();
-                    refrescarTodo[0].run(); // Ahora sí redibuja las tarjetas Y el mapa de asientos
+                    refrescarTodo[0].run();
                 });
                 colDer.getChildren().addAll(lblCabinaTag, lblPrecio, btnElegir);
 
@@ -553,10 +581,13 @@ public class ReservacionesController {
                 listaVuelosBox.getChildren().add(card);
             }
 
-            // Actualizar datos del resumen lateral
-            VueloCatalogo vSel = vueloElegido[0];
-            double totalEst = Math.round(vSel.precioEconomica() * factorCabina * paxConAsiento);
-            lblResVuelo.setText(vSel.numero() + " · " + vSel.origen().substring(0, 3) + " → " + vSel.destino().substring(0, 3) + " (" + vSel.salida() + ")");
+            Vuelo vSel = vueloElegido[0];
+            double precioBaseSel = 1650.0;
+            if (vSel.getTarifas() != null && vSel.getTarifas().get("basica") instanceof Number num) {
+                precioBaseSel = num.doubleValue();
+            }
+            double totalEst = Math.round(precioBaseSel * factorCabina * paxConAsiento);
+            lblResVuelo.setText(vSel.getNumeroVuelo() + " · " + vSel.getOrigenCodigo() + " → " + vSel.getDestinoCodigo() + " (" + vSel.getHoraSalida() + ")");
             lblResCabina.setText("Cabina " + cabina + " · " + totalPax + " pasajero(s)");
             lblTotalEstimado.setText("Total: " + String.format("$%,.0f MXN", totalEst));
 
@@ -565,48 +596,28 @@ public class ReservacionesController {
 
         cmbOrigen.setOnAction(e -> refrescarTodo[0].run());
         cmbDestino.setOnAction(e -> refrescarTodo[0].run());
-        dpFecha.setOnAction(e -> refrescarTodo[0].run());
         cmbCabina.setOnAction(e -> refrescarTodo[0].run());
-        btnSwap.setOnAction(e -> {
-            String temp = cmbOrigen.getValue();
-            if (!temp.startsWith("Todos") && !cmbDestino.getValue().startsWith("Todos")) {
-                cmbOrigen.setValue(cmbDestino.getValue());
-                cmbDestino.setValue(temp);
-                refrescarTodo[0].run();
-            }
-        });
 
-        for (javafx.scene.Node n : paxBar.getChildren()) {
-            if (n instanceof VBox vb) {
-                for (javafx.scene.Node sub : vb.getChildren()) {
-                    if (sub instanceof HBox hb) {
-                        for (javafx.scene.Node btnNode : hb.getChildren()) {
-                            if (btnNode instanceof Button b) {
-                                b.addEventHandler(javafx.event.ActionEvent.ACTION, e -> refrescarTodo[0].run());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ===== 5. TITULAR DE LA RESERVA Y PAGO =====
         GridPane formTitular = new GridPane();
         formTitular.setHgap(12);
         formTitular.setVgap(10);
 
-        ComboBox<String> cmbPasajero = new ComboBox<>(FXCollections.observableArrayList(
-                "Valeria Morales (valeria.morales@email.com)",
-                "Andrés Luna (andres.luna@email.com)",
-                "Sofía Castro (sofia.castro@email.com)",
-                "Luis Ortega (luis.ortega@email.com)"
-        ));
+        ObservableList<String> opcionesPasajeros = FXCollections.observableArrayList();
+        for (UsuarioCuenta u : usuariosFirestore) {
+            opcionesPasajeros.add(u.getNombre() + " (" + u.getCorreo() + ") [" + u.getIdUsuario() + "]");
+        }
+        if (opcionesPasajeros.isEmpty()) {
+            opcionesPasajeros.add("Valeria Morales (valeria.morales@email.com) [USR-03]");
+        }
+
+        ComboBox<String> cmbPasajero = new ComboBox<>(opcionesPasajeros);
         cmbPasajero.getSelectionModel().selectFirst();
         cmbPasajero.setMaxWidth(Double.MAX_VALUE);
 
         UsuarioSesion sesion = UsuarioSesion.getActual();
         if (sesion != null && "CLIENTE".equals(sesion.getRol())) {
-            cmbPasajero.setValue(sesion.getNombre() + " (" + sesion.getCorreo() + ")");
+            String actualStr = sesion.getNombre() + " (" + sesion.getCorreo() + ") [" + sesion.getReferenciaId() + "]";
+            cmbPasajero.setValue(actualStr);
             cmbPasajero.setDisable(true);
         }
 
@@ -639,10 +650,13 @@ public class ReservacionesController {
                     return null;
                 }
 
-                VueloCatalogo v = vueloElegido[0];
+                Vuelo v = vueloElegido[0];
                 String pSel = cmbPasajero.getValue();
                 String nombrePasajero = pSel.substring(0, pSel.indexOf(" ("));
                 String correoPasajero = pSel.substring(pSel.indexOf("(") + 1, pSel.indexOf(")"));
+                String idUsuario = pSel.contains("[")
+                        ? pSel.substring(pSel.indexOf("[") + 1, pSel.indexOf("]"))
+                        : "USR-GUEST";
 
                 String cabina = cmbCabina.getValue();
                 double factorCabina = switch (cabina) {
@@ -652,7 +666,12 @@ public class ReservacionesController {
                     default -> 1.0;
                 };
 
-                double totalCalculado = Math.round(v.precioEconomica() * factorCabina * paxConAsiento);
+                double precioBaseSel = 1650.0;
+                if (v.getTarifas() != null && v.getTarifas().get("basica") instanceof Number num) {
+                    precioBaseSel = num.doubleValue();
+                }
+
+                double totalCalculado = Math.round(precioBaseSel * factorCabina * paxConAsiento);
                 double impuestos = 700 * paxConAsiento;
                 double base = Math.max(500, totalCalculado - impuestos);
 
@@ -664,15 +683,16 @@ public class ReservacionesController {
                 if (bebes[0] > 0) detPax.append(", ").append(bebes[0]).append(bebes[0] == 1 ? " Bebé" : " Bebés");
 
                 DateTimeFormatter fmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-MX"));
+                String fechaFormateada = LocalDate.parse(v.getFecha()).format(fmt);
 
-                return new Reservacion(
+                Reservacion nueva = new Reservacion(
                         generarLocalizador(),
                         nombrePasajero,
                         correoPasajero,
-                        v.numero(),
-                        v.origen().substring(0, 3) + " → " + v.destino().substring(0, 3),
-                        v.fecha().format(fmt),
-                        v.salida() + " → " + v.llegada(),
+                        v.getNumeroVuelo(),
+                        v.getOrigenCodigo() + " → " + v.getDestinoCodigo(),
+                        fechaFormateada,
+                        v.getHoraSalida() + " → " + v.getHoraLlegada(),
                         String.join(", ", ordAsientos),
                         adultos[0] + ninos[0] + bebes[0],
                         detPax.toString(),
@@ -684,24 +704,37 @@ public class ReservacionesController {
                         "Confirmada",
                         "240-0000" + (184730 + listaReservas.size())
                 );
+                nueva.setIdUsuario(idUsuario);
+                nueva.setIdVuelo(v.getIdVuelo());
+                return nueva;
             }
             return null;
         });
 
-        dialog.showAndWait().ifPresent(nueva -> {
-            listaReservas.add(0, nueva);
-            actualizarConteo();
-            tablaReservas.getSelectionModel().select(nueva);
+        dialog.showAndWait().ifPresent(nueva -> new Thread(() -> {
+            try {
+                ReservacionRepository.crearReservacionConPago(nueva);
+                List<Vuelo> vuelosAct = VueloRepository.obtenerTodos();
+                Platform.runLater(() -> {
+                    vuelosFirestore.clear();
+                    vuelosFirestore.addAll(vuelosAct);
+                    listaReservas.add(0, nueva);
+                    actualizarConteo();
+                    tablaReservas.getSelectionModel().select(nueva);
 
-            Alert ticketOk = new Alert(Alert.AlertType.INFORMATION);
-            ticketOk.setTitle("Pago aprobado · Ticket emitido");
-            ticketOk.setHeaderText("Reservación confirmada: " + nueva.getLocalizador());
-            ticketOk.setContentText("Ticket electrónico: " + nueva.getNumeroTicket()
-                    + "\nTitular: " + nueva.getClienteNombre() + " (" + nueva.getDetallePasajeros() + ")"
-                    + "\nCabina " + nueva.getTarifaTipo() + " · Asiento(s): " + nueva.getAsiento()
-                    + "\nTotal pagado: " + nueva.getTotalFormateado());
-            ticketOk.showAndWait();
-        });
+                    Alert ticketOk = new Alert(Alert.AlertType.INFORMATION);
+                    ticketOk.setTitle("Reservación guardada en Firestore");
+                    ticketOk.setHeaderText("Localizador confirmado: " + nueva.getLocalizador());
+                    ticketOk.setContentText("Ticket electrónico: " + nueva.getNumeroTicket()
+                            + "\nTitular: " + nueva.getClienteNombre() + " (" + nueva.getDetallePasajeros() + ")"
+                            + "\nAsiento(s) bloqueados en VUELOS: " + nueva.getAsiento()
+                            + "\nTotal pagado: " + nueva.getTotalFormateado());
+                    ticketOk.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start());
     }
 
     private VBox crearContadorPax(String etiqueta, int[] valorRef, int min, int max, Label lblValor, Runnable alCambiar) {
@@ -778,21 +811,29 @@ public class ReservacionesController {
         Reservacion r = reservaSeleccionada;
 
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Cancelación y reembolso · Política Flex");
+        confirm.setTitle("Cancelación y reembolso · Firestore");
         confirm.setHeaderText("¿Confirmar cancelación de " + r.getLocalizador() + " · " + r.getClienteNombre() + "?");
         confirm.setContentText(
                 "Vuelo: " + r.getVueloNumero() + " (" + r.getRuta() + ")\n" +
-                        "Pasajeros: " + r.getDetallePasajeros() + " · Asiento(s): " + r.getAsiento() + "\n" +
-                        "Importe pagado: " + r.getTotalFormateado() + "\n" +
-                        "Total a reembolsar: " + r.getTotalFormateado()
+                        "Se liberarán los asientos (" + r.getAsiento() + ") en Firestore y se reembolsará " + r.getTotalFormateado() + "."
         );
 
         confirm.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.OK) {
-                r.setEstadoReserva("Cancelada");
-                r.setEstadoPago("Reembolso");
-                tablaReservas.refresh();
-                mostrarDetalleReserva(r);
+                new Thread(() -> {
+                    try {
+                        ReservacionRepository.cancelarReservacion(r);
+                        List<Vuelo> vuelosAct = VueloRepository.obtenerTodos();
+                        Platform.runLater(() -> {
+                            vuelosFirestore.clear();
+                            vuelosFirestore.addAll(vuelosAct);
+                            tablaReservas.refresh();
+                            mostrarDetalleReserva(r);
+                        });
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }).start();
             }
         });
     }

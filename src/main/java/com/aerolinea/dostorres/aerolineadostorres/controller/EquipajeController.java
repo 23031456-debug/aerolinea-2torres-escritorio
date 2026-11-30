@@ -1,6 +1,8 @@
 package com.aerolinea.dostorres.aerolineadostorres.controller;
 
 import com.aerolinea.dostorres.aerolineadostorres.model.EquipajeRegistro;
+import com.aerolinea.dostorres.aerolineadostorres.service.EquipajeRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -9,8 +11,7 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 public class EquipajeController {
 
@@ -46,12 +47,8 @@ public class EquipajeController {
 
         spnPiezas.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 4, 1));
 
-        cmbFiltroVuelo.setItems(FXCollections.observableArrayList(
-                "Todos los vuelos", "AE 204 · MEX → CUN", "AE 208 · MEX → CUN", "AE 410 · MEX → MID"
-        ));
+        cmbFiltroVuelo.setItems(FXCollections.observableArrayList("Todos los vuelos"));
         cmbFiltroVuelo.setValue("Todos los vuelos");
-
-        cargarDatosIniciales();
 
         listaFiltrada = new FilteredList<>(listaRegistros, p -> true);
         tablaEquipaje.setItems(listaFiltrada);
@@ -68,32 +65,37 @@ public class EquipajeController {
         spnPiezas.valueProperty().addListener((obs, o, n) -> recalcularTarifaEquipaje());
         txtPesoKg.textProperty().addListener((obs, o, n) -> recalcularTarifaEquipaje());
 
-        tablaEquipaje.getSelectionModel().selectFirst();
-        actualizarKpis();
+        cargarRegistrosDesdeFirestore();
     }
 
-    private void cargarDatosIniciales() {
-        listaRegistros.setAll(
-                new EquipajeRegistro("A7K9Q2", "Valeria Morales", "AE 204", "MEX → CUN",
-                        "5A", "Puerta 12", "Check-in listo", "BAG-84920",
-                        1, 18.5, 0, "Cargada en bodega"),
+    private void cargarRegistrosDesdeFirestore() {
+        lblMostradorTitulo.setText("Sincronizando mostrador con Firestore...");
+        new Thread(() -> {
+            try {
+                List<EquipajeRegistro> remotos = EquipajeRepository.obtenerRegistrosMostrador();
+                Platform.runLater(() -> {
+                    listaRegistros.setAll(remotos);
 
-                new EquipajeRegistro("H2L8M4", "Andrés Luna", "AE 204", "MEX → CUN",
-                        "4C, 4D", "Puerta 12", "Check-in listo", "BAG-84921",
-                        2, 40.0, 1100, "En banda de seguridad"),
+                    Set<String> vuelosFiltro = new LinkedHashSet<>();
+                    vuelosFiltro.add("Todos los vuelos");
+                    for (EquipajeRegistro r : remotos) {
+                        vuelosFiltro.add(r.getVueloNumero() + " · " + r.getRuta());
+                    }
+                    cmbFiltroVuelo.setItems(FXCollections.observableArrayList(vuelosFiltro));
+                    cmbFiltroVuelo.setValue("Todos los vuelos");
 
-                new EquipajeRegistro("J9T3P6", "Sofía Castro", "AE 204", "MEX → CUN",
-                        "3B", "Puerta 12", "Pendiente", "Sin maleta",
-                        0, 0.0, 0, "Pendiente"),
-
-                new EquipajeRegistro("WXNX6U", "Valeria Morales (Grupo 6)", "AE 204", "MEX → CUN",
-                        "1C–4B", "Puerta 12", "Pendiente", "Sin maleta",
-                        3, 54.0, 0, "Pendiente"),
-
-                new EquipajeRegistro("M8P2K1", "Luis Ortega", "AE 410", "MEX → MID",
-                        "2A", "Puerta 06", "Check-in listo", "BAG-84915",
-                        1, 21.0, 0, "Cargada en bodega")
-        );
+                    if (!listaRegistros.isEmpty()) {
+                        tablaEquipaje.getSelectionModel().selectFirst();
+                    } else {
+                        lblMostradorTitulo.setText("Sin reservaciones confirmadas");
+                    }
+                    actualizarKpis();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> lblMostradorTitulo.setText("Error al conectar con Firestore"));
+            }
+        }).start();
     }
 
     private void aplicarFiltros() {
@@ -143,15 +145,15 @@ public class EquipajeController {
         double limitePorPieza = 23.0;
         double maximoAbsolutoPorPieza = 32.0;
         if (peso > piezas * maximoAbsolutoPorPieza) {
-            return new double[]{peso, -999}; // Excede límite de seguridad de 32 kg por maleta
+            return new double[]{peso, -999};
         }
 
         double cargo = 0;
         if (piezas > 1) {
-            cargo += (piezas - 1) * 1100.0; // $1,100 MXN por pieza adicional
+            cargo += (piezas - 1) * 1100.0;
         }
         if (peso > piezas * limitePorPieza) {
-            cargo += 850.0; // $850 MXN por sobrepeso (23.1 a 32 kg)
+            cargo += 850.0;
         }
         return new double[]{peso, cargo};
     }
@@ -209,7 +211,7 @@ public class EquipajeController {
         registroSeleccionado.setEstadoCheckIn("Check-in listo");
 
         if (piezas > 0 && peso > 0) {
-            if ("Sin maleta".equals(registroSeleccionado.getCodigoEtiqueta())) {
+            if ("Sin maleta".equals(registroSeleccionado.getCodigoEtiqueta()) || "Solo cabina".equals(registroSeleccionado.getCodigoEtiqueta())) {
                 registroSeleccionado.setCodigoEtiqueta("BAG-" + (84930 + new Random().nextInt(900)));
             }
             registroSeleccionado.setEstadoRastreo("Documentada en mostrador");
@@ -218,10 +220,22 @@ public class EquipajeController {
             registroSeleccionado.setEstadoRastreo("Sin equipaje documentado");
         }
 
-        tablaEquipaje.refresh();
-        cargarEnMostrador(registroSeleccionado);
-        actualizarKpis();
-        mostrarPaseAbordar();
+        btnCompletarCheckIn.setDisable(true);
+        new Thread(() -> {
+            try {
+                EquipajeRepository.guardarCheckInYEquipaje(registroSeleccionado);
+                Platform.runLater(() -> {
+                    btnCompletarCheckIn.setDisable(false);
+                    tablaEquipaje.refresh();
+                    cargarEnMostrador(registroSeleccionado);
+                    actualizarKpis();
+                    mostrarPaseAbordar();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> btnCompletarCheckIn.setDisable(false));
+            }
+        }).start();
     }
 
     @FXML
@@ -230,7 +244,7 @@ public class EquipajeController {
         EquipajeRegistro r = registroSeleccionado;
 
         Alert pase = new Alert(Alert.AlertType.INFORMATION);
-        pase.setTitle("Pase de Abordar Digital · Aerolíneas 2Torres");
+        pase.setTitle("Pase de Abordar Digital · Guardado en Firestore");
         pase.setHeaderText("BOARDING PASS · " + r.getLocalizador() + " (" + r.getEstadoCheckIn().toUpperCase() + ")");
         pase.setContentText(
                 "Pasajero: " + r.getPasajero() + "\n" +
@@ -268,7 +282,14 @@ public class EquipajeController {
         String siguiente = (idx >= 0 && idx < flujo.size() - 1) ? flujo.get(idx + 1) : flujo.get(0);
         r.setEstadoRastreo(siguiente);
 
-        tablaEquipaje.refresh();
+        new Thread(() -> {
+            try {
+                EquipajeRepository.actualizarEstadoRastreo(r);
+                Platform.runLater(() -> tablaEquipaje.refresh());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 
     private void actualizarKpis() {
