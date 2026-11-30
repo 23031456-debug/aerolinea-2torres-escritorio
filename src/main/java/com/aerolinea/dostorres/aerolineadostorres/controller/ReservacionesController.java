@@ -4,6 +4,7 @@ import com.aerolinea.dostorres.aerolineadostorres.model.Reservacion;
 import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioCuenta;
 import com.aerolinea.dostorres.aerolineadostorres.model.UsuarioSesion;
 import com.aerolinea.dostorres.aerolineadostorres.model.Vuelo;
+import com.aerolinea.dostorres.aerolineadostorres.service.EmailService;
 import com.aerolinea.dostorres.aerolineadostorres.service.ReservacionRepository;
 import com.aerolinea.dostorres.aerolineadostorres.service.UsuarioRepository;
 import com.aerolinea.dostorres.aerolineadostorres.service.VueloRepository;
@@ -152,7 +153,6 @@ public class ReservacionesController {
                 }
             }
         }
-        // Si estamos editando una reserva, liberar visualmente sus propios asientos actuales
         if (localizadorExcluir != null) {
             for (Reservacion r : listaReservas) {
                 if (r.getLocalizador().equalsIgnoreCase(localizadorExcluir)) {
@@ -714,6 +714,9 @@ public class ReservacionesController {
         dialog.showAndWait().ifPresent(nueva -> new Thread(() -> {
             try {
                 ReservacionRepository.crearReservacionConPago(nueva);
+                // Envía automáticamente el correo electrónico con los datos de la reservación
+                EmailService.enviarConfirmacionReservacionAsync(nueva);
+
                 List<Vuelo> vuelosAct = VueloRepository.obtenerTodos();
                 Platform.runLater(() -> {
                     vuelosFirestore.clear();
@@ -728,7 +731,8 @@ public class ReservacionesController {
                     ticketOk.setContentText("Ticket electrónico: " + nueva.getNumeroTicket()
                             + "\nTitular: " + nueva.getClienteNombre() + " (" + nueva.getDetallePasajeros() + ")"
                             + "\nAsiento(s) bloqueados en VUELOS: " + nueva.getAsiento()
-                            + "\nTotal pagado: " + nueva.getTotalFormateado());
+                            + "\nTotal pagado: " + nueva.getTotalFormateado()
+                            + "\nConfirmación enviada por correo a: " + nueva.getClienteCorreo());
                     ticketOk.showAndWait();
                 });
             } catch (Exception e) {
@@ -797,12 +801,33 @@ public class ReservacionesController {
     @FXML
     private void reenviarItinerarioCorreo() {
         if (reservaSeleccionada == null) return;
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Envío de itinerario");
-        alert.setHeaderText("Correo enviado correctamente");
-        alert.setContentText("Se reenvió el ticket electrónico " + reservaSeleccionada.getLocalizador()
-                + " a " + reservaSeleccionada.getClienteCorreo() + ".");
-        alert.showAndWait();
+        Reservacion r = reservaSeleccionada;
+        btnReenviarCorreo.setDisable(true);
+
+        new Thread(() -> {
+            try {
+                EmailService.enviarConfirmacionReservacion(r);
+                Platform.runLater(() -> {
+                    btnReenviarCorreo.setDisable(false);
+                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    alert.setTitle("Envío de itinerario");
+                    alert.setHeaderText("Correo enviado correctamente");
+                    alert.setContentText("Se reenvió el ticket electrónico " + r.getLocalizador()
+                            + " a " + r.getClienteCorreo() + ".");
+                    alert.showAndWait();
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+                Platform.runLater(() -> {
+                    btnReenviarCorreo.setDisable(false);
+                    Alert err = new Alert(Alert.AlertType.ERROR);
+                    err.setTitle("Error al enviar correo");
+                    err.setHeaderText("No se pudo enviar el itinerario");
+                    err.setContentText("Verifica la configuración de correo: " + e.getMessage());
+                    err.showAndWait();
+                });
+            }
+        }).start();
     }
 
     @FXML

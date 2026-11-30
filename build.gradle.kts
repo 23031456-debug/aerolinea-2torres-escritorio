@@ -49,6 +49,9 @@ dependencies {
     // Evita advertencias de logs de Firebase en consola
     implementation("org.slf4j:slf4j-simple:2.0.16")
 
+    // ... tus dependencias actuales (javafx, firebase-admin, etc.) ...
+    implementation("org.eclipse.angus:angus-mail:2.0.3")
+
     testImplementation("org.junit.jupiter:junit-jupiter-api:${junitVersion}")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${junitVersion}")
 }

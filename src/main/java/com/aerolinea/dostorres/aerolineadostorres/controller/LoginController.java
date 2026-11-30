@@ -125,7 +125,7 @@ public class LoginController {
         ocultarError();
         btnIniciarSesion.setDisable(true);
         String textoOriginal = btnIniciarSesion.getText();
-        btnIniciarSesion.setText("Verificando en Firestore...");
+        btnIniciarSesion.setText("Autenticando en Firebase...");
 
         new Thread(() -> {
             try {
@@ -135,7 +135,7 @@ public class LoginController {
                     btnIniciarSesion.setText(textoOriginal);
 
                     if (cuenta == null) {
-                        mostrarError("Credenciales incorrectas. Verifica tu correo/usuario y contraseña.");
+                        mostrarError("Credenciales incorrectas. Verifica tu correo y contraseña.");
                         return;
                     }
 
@@ -186,7 +186,7 @@ public class LoginController {
     private void abrirDialogoRegistroCliente() {
         Dialog<UsuarioCuenta> dialog = new Dialog<>();
         dialog.setTitle("Registro de Pasajero · Aera Club");
-        dialog.setHeaderText("Crea tu cuenta de cliente en Aerolíneas 2Torres");
+        dialog.setHeaderText("Crea tu cuenta en Aerolíneas 2Torres");
 
         ButtonType btnRegistrar = new ButtonType("Crear cuenta", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnRegistrar, ButtonType.CANCEL);
@@ -238,7 +238,7 @@ public class LoginController {
             ocultarError();
             btnIniciarSesion.setDisable(true);
             String textoOriginal = btnIniciarSesion.getText();
-            btnIniciarSesion.setText("Creando cuenta en Firestore...");
+            btnIniciarSesion.setText("Registrando en Firebase Auth...");
 
             new Thread(() -> {
                 try {
@@ -259,7 +259,7 @@ public class LoginController {
                     Platform.runLater(() -> {
                         btnIniciarSesion.setDisable(false);
                         btnIniciarSesion.setText(textoOriginal);
-                        mostrarError("No se pudo registrar la cuenta en Firestore: " + e.getMessage());
+                        mostrarError("No se pudo registrar la cuenta: " + e.getMessage());
                     });
                 }
             }).start();
@@ -271,7 +271,7 @@ public class LoginController {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Recuperación de acceso");
         alert.setHeaderText("Restablecer contraseña");
-        alert.setContentText("Contacta al administrador en el módulo Usuarios para generar una clave temporal en Firestore.");
+        alert.setContentText("Contacta al administrador en el módulo Usuarios para generar una clave temporal.");
         alert.showAndWait();
     }
 
